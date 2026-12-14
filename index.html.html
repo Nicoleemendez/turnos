@@ -1,0 +1,2851 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANDREÜ | Gestión de Turnos Extras y Reemplazos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        andreu: {
+                            teal: '#5A9EAC',
+                            tealDark: '#468694',
+                            tealLight: '#EAF3F5',
+                            gray: '#7E8083',
+                            sand: '#DCD9D4',
+                            sandLight: '#F4F3F0'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        brand: ['Montserrat', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- jsPDF para comprobantes oficiales -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- SheetJS (XLSX) para reporte global Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Contenedor de Notificaciones Toast -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ================= PORTAL PRINCIPAL DE INICIO DE SESIÓN ================= -->
+    <div id="login-portal" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 via-andreu-sandLight to-andreu-tealLight p-4">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200/90 max-w-md w-full overflow-hidden">
+            <div class="p-8 sm:p-9 space-y-6">
+                <!-- Logotipo Corporativo ANDREÜ -->
+                <div class="flex flex-col items-center text-center">
+                    <svg viewBox="0 0 660 240" class="h-16 w-auto mb-3" aria-label="ANDREÜ Asesoría y administración.">
+                        <polygon points="10,72 28,60 28,84 10,96" fill="#DCD9D4"/>
+                        <polygon points="36,55 54,43 54,67 36,79" fill="#DCD9D4"/>
+                        <polygon points="10,108 28,98 28,122 10,132" fill="#DCD9D4"/>
+                        <polygon points="36,93 54,83 54,107 36,117" fill="#DCD9D4"/>
+                        <polygon points="10,144 28,137 28,158 10,164" fill="#DCD9D4"/>
+                        <polygon points="36,132 54,125 54,149 36,155" fill="#DCD9D4"/>
+                        <polygon points="66,6 184,48 184,174 66,174" fill="#DCD9D4"/>
+                        <path fill-rule="evenodd" d="M125,68 L166,164 L143,164 L135,143 L115,143 L107,164 L84,164 Z M125,97 L119,124 L131,124 Z" fill="#FFFFFF"/>
+                        <text x="193" y="164" fill="#5A9EAC" font-family="Montserrat, sans-serif" font-weight="800" font-size="112" letter-spacing="-2">NDRE</text>
+                        <path d="M556,84 L580,84 L580,127 C580,140 589,147 602,147 C615,147 624,140 624,127 L624,84 L648,84 L648,128 C648,153 629,167 602,167 C575,167 556,153 556,128 Z" fill="#5A9EAC"/>
+                        <circle cx="574" cy="66" r="11" fill="#7E8083"/>
+                        <circle cx="630" cy="66" r="11" fill="#7E8083"/>
+                        <text x="10" y="218" fill="#7E8083" font-family="Montserrat, sans-serif" font-weight="400" font-size="45" textLength="638" lengthAdjust="spacingAndGlyphs">Asesoria y administración.</text>
+                    </svg>
+                    <div class="w-12 h-1 bg-andreu-teal rounded-full my-2"></div>
+                    <h1 class="text-lg font-extrabold text-slate-800 tracking-tight">Portal de Control Operativo</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">Gestión de Turnos Extras y Reemplazos • 6 Comunidades</p>
+                </div>
+
+                <!-- Formulario de Acceso al Portal -->
+                <form onsubmit="submitPortalLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Usuario</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" id="portal-login-user" required autocomplete="username" placeholder="Ingrese su usuario" class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white pl-10 pr-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-andreu-teal focus:ring-2 focus:ring-andreu-teal/20 outline-hidden transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Contraseña</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="portal-login-pass" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white pl-10 pr-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-andreu-teal focus:ring-2 focus:ring-andreu-teal/20 outline-hidden transition">
+                        </div>
+                    </div>
+
+                    <p id="portal-login-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Usuario o contraseña incorrectos.</span>
+                    </p>
+
+                    <button type="submit" class="w-full bg-andreu-teal hover:bg-andreu-tealDark text-white font-bold py-3 px-5 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-right-to-bracket"></i> Ingresar al Sistema
+                    </button>
+                </form>
+
+                <!-- Indicador de Estado de Nube en el Portal -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span class="flex items-center gap-1.5">
+                        <span id="portal-sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                        <span id="portal-sync-text">Sincronizando usuarios...</span>
+                    </span>
+                    <span class="font-semibold text-andreu-tealDark">Acceso Autorizado</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= APLICACIÓN PRINCIPAL (OCULTA HASTA INICIAR SESIÓN) ================= -->
+    <div id="main-app-shell" class="hidden min-h-screen flex-col">
+
+    <!-- Barra Superior Corporativa ANDREÜ -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+            <!-- Logotipo Vectorial Exacto ANDREÜ (2.75:1, viewBox="0 0 660 240") -->
+            <div class="flex items-center gap-4">
+                <svg viewBox="0 0 660 240" class="h-12 sm:h-14 w-auto shrink-0" aria-label="ANDREÜ Asesoría y administración.">
+                    <!-- Ventanas trapezoidales en perspectiva -->
+                    <polygon points="10,72 28,60 28,84 10,96" fill="#DCD9D4"/>
+                    <polygon points="36,55 54,43 54,67 36,79" fill="#DCD9D4"/>
+                    <polygon points="10,108 28,98 28,122 10,132" fill="#DCD9D4"/>
+                    <polygon points="36,93 54,83 54,107 36,117" fill="#DCD9D4"/>
+                    <polygon points="10,144 28,137 28,158 10,164" fill="#DCD9D4"/>
+                    <polygon points="36,132 54,125 54,149 36,155" fill="#DCD9D4"/>
+                    <!-- Bloque principal poligonal con techo inclinado -->
+                    <polygon points="66,6 184,48 184,174 66,174" fill="#DCD9D4"/>
+                    <!-- Letra A blanca calada -->
+                    <path fill-rule="evenodd" d="M125,68 L166,164 L143,164 L135,143 L115,143 L107,164 L84,164 Z M125,97 L119,124 L131,124 Z" fill="#FFFFFF"/>
+                    <!-- Letras NDRE en turquesa corporativo -->
+                    <text x="193" y="164" fill="#5A9EAC" font-family="Montserrat, sans-serif" font-weight="800" font-size="112" letter-spacing="-2">NDRE</text>
+                    <!-- Copa de la U -->
+                    <path d="M556,84 L580,84 L580,127 C580,140 589,147 602,147 C615,147 624,140 624,127 L624,84 L648,84 L648,128 C648,153 629,167 602,167 C575,167 556,153 556,128 Z" fill="#5A9EAC"/>
+                    <!-- Diéresis gris institucional -->
+                    <circle cx="574" cy="66" r="11" fill="#7E8083"/>
+                    <circle cx="630" cy="66" r="11" fill="#7E8083"/>
+                    <!-- Subtítulo alineado de extremo a extremo -->
+                    <text x="10" y="218" fill="#7E8083" font-family="Montserrat, sans-serif" font-weight="400" font-size="45" textLength="638" lengthAdjust="spacingAndGlyphs">Asesoria y administración.</text>
+                </svg>
+                <div class="hidden md:block border-l border-slate-200 pl-4">
+                    <span class="text-xs font-bold uppercase tracking-wider text-andreu-tealDark block">Control Operativo</span>
+                </div>
+            </div>
+            <!-- Estado de Sincronización en la Nube y Sesión de Usuario -->
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <div id="sync-badge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs">
+                    <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span id="sync-text">Iniciando sincronización...</span>
+                </div>
+                <button id="btn-retry-cloud" type="button" onclick="retryCloudConnection()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-andreu-tealLight text-andreu-tealDark hover:bg-andreu-teal hover:text-white transition">
+                    <i class="fa-solid fa-rotate mr-1"></i>Reintentar
+                </button>
+                <div id="session-user-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    <i id="session-user-icon" class="fa-solid fa-user-shield text-andreu-tealDark"></i>
+                    <span id="session-user-name">Usuario</span>
+                    <span id="session-user-role" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase bg-andreu-tealLight text-andreu-tealDark">ADMIN</span>
+                </div>
+                <button type="button" onclick="logoutPortal()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Salir</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pestañas de Navegación -->
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-6 border-t border-slate-100 overflow-x-auto">
+            <button id="tab-btn-registro" type="button" onclick="switchTab('registro')" class="tab-btn py-3.5 border-b-2 border-andreu-teal text-andreu-tealDark font-semibold text-sm flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-file-circle-plus"></i> Ingreso de Turno / Reemplazo
+            </button>
+            <button id="tab-btn-historial" type="button" onclick="switchTab('historial')" class="tab-btn py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-medium text-sm flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-table-list"></i> Historial y Reportes Global
+                <span id="badge-total-records" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-andreu-tealLight text-andreu-tealDark font-bold">0</span>
+            </button>
+            <button id="tab-btn-config" type="button" onclick="switchTab('config')" class="tab-btn hidden py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-medium text-sm items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-sliders"></i> Administración (Usuarios, 6 Edificios y Nube)
+            </button>
+        </nav>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ================= PESTAÑA 1: REGISTRO Y VISTA PREVIA ================= -->
+        <section id="tab-registro" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Formulario de Ingreso -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl bg-andreu-tealLight text-andreu-tealDark flex items-center justify-center">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                            </span>
+                            Registrar Turno Extra o Reemplazo
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1">Complete los datos para generar el respaldo en la nube y el comprobante oficial timbrado.</p>
+                    </div>
+                    <button type="button" onclick="resetEntryForm()" class="text-xs font-semibold text-slate-500 hover:text-andreu-tealDark px-3 py-1.5 rounded-lg hover:bg-slate-100 transition">
+                        <i class="fa-solid fa-eraser mr-1"></i>Limpiar
+                    </button>
+                </div>
+
+                <form id="turno-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                    <!-- Comunidad / Edificio -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Comunidad / Edificio *</label>
+                        <select id="inp-building" required onchange="updateLivePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-andreu-teal focus:ring-2 focus:ring-andreu-teal/20 outline-hidden transition">
+                            <!-- Opciones cargadas dinámicamente -->
+                        </select>
+                    </div>
+
+                    <!-- Tipo de Registro y Mes de Imputación -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Tipo de Movimiento *</label>
+                            <select id="inp-type" required onchange="toggleTitularSection(); updateLivePreview();" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-andreu-teal focus:ring-2 focus:ring-andreu-teal/20 outline-hidden transition">
+                                <option value="Reemplazo">Reemplazo de Personal</option>
+                                <option value="Turno Extra">Turno Extra</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Mes al que Corresponde *</label>
+                            <input type="month" id="inp-month" required onchange="updateLivePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-andreu-teal focus:ring-2 focus:ring-andreu-teal/20 outline-hidden transition">
+                        </div>
+                    </div>
+
+                    <!-- Rango de Fechas y Días Calculados -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-andreu-sandLight/60 p-4 rounded-xl border border-andreu-sand/60">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha de Inicio *</label>
+                            <input type="date" id="inp-start" required onchange="onStartDateChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-andreu-teal outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha de Término *</label>
+                            <input type="date" id="inp-end" required onchange="calculateDaysAndPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-andreu-teal outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Días Totales</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="inp-days" min="0.5" step="0.5" value="1" required oninput="updateLivePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-andreu-tealDark focus:border-andreu-teal outline-hidden">
+                                <span class="text-xs font-semibold text-slate-500">días</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Datos del Trabajador que Reemplaza / Realiza el Turno -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-andreu-tealDark flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-check"></i> Trabajador que Realiza el Turno / Reemplazo
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-6">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Completo *</label>
+                                <input type="text" id="inp-rep-name" required placeholder="Ej: Juan Pérez Soto" oninput="updateLivePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-andreu-teal outline-hidden">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Doc. *</label>
+                                <select id="inp-rep-doc-type" onchange="handleDocTypeChange('rep')" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm font-semibold text-slate-700 focus:border-andreu-teal outline-hidden">
+                                    <option value="RUT">RUT</option>
+                                    <option value="DNI">DNI</option>
+                                    <option value="Pasaporte">Pasap.</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Número Documento *</label>
+                                <input type="text" id="inp-rep-doc" required placeholder="12.345.678-9" oninput="handleDocInput('rep')" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono focus:border-andreu-teal outline-hidden">
+                                <p id="rep-doc-hint" class="text-[11px] mt-0.5 hidden"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Datos del Trabajador Titular Reemplazado (Opcional) -->
+                    <div id="titular-box" class="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                                <i class="fa-solid fa-user-clock"></i> Trabajador Titular Reemplazado <span class="text-[11px] font-normal text-slate-400">(Opcional)</span>
+                            </h3>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-6">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Titular</label>
+                                <input type="text" id="inp-tit-name" placeholder="Ej: Carlos Muñoz" oninput="updateLivePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-andreu-teal outline-hidden">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Doc.</label>
+                                <select id="inp-tit-doc-type" onchange="handleDocTypeChange('tit')" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm font-semibold text-slate-700 focus:border-andreu-teal outline-hidden">
+                                    <option value="RUT">RUT</option>
+                                    <option value="DNI">DNI</option>
+                                    <option value="Pasaporte">Pasap.</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Número Documento</label>
+                                <input type="text" id="inp-tit-doc" placeholder="Opcional" oninput="handleDocInput('tit')" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono focus:border-andreu-teal outline-hidden">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Motivo y Valor -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <div class="sm:col-span-8">
+                            <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Motivo del Reemplazo o Turno Extra *</label>
+                            <input type="text" id="inp-reason" required placeholder="Ej: Licencia médica, vacaciones, refuerzo conserjería..." oninput="updateLivePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-andreu-teal outline-hidden">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Valor por Día/Turno ($)</label>
+                            <input type="number" id="inp-amount" min="0" step="500" placeholder="Ej: 35000" oninput="updateLivePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-andreu-teal outline-hidden">
+                        </div>
+                    </div>
+
+                    <!-- Observaciones adicionales -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Horario / Observaciones <span class="text-slate-400 font-normal">(Opcional)</span></label>
+                        <input type="text" id="inp-notes" placeholder="Ej: Turno noche 20:00 a 08:00 hrs" oninput="updateLivePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-andreu-teal outline-hidden">
+                    </div>
+
+                    <!-- Botones de Acción -->
+                    <div class="pt-3 flex flex-col sm:flex-row gap-3">
+                        <button type="submit" class="flex-1 bg-andreu-teal hover:bg-andreu-tealDark text-white font-bold py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Guardar en Nube y Generar Comprobante
+                        </button>
+                        <button type="button" onclick="downloadCurrentDraftPDF()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-file-pdf text-red-400"></i> Solo PDF
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Vista Previa en Vivo del Comprobante Oficial -->
+            <div class="lg:col-span-5 space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i class="fa-solid fa-eye text-andreu-teal"></i> Vista Previa del Comprobante Oficial
+                    </span>
+                    <span class="text-[11px] font-semibold text-andreu-tealDark bg-andreu-tealLight px-2.5 py-0.5 rounded-full">Formato Carta PDF</span>
+                </div>
+
+                <!-- Hoja Documento Simulada -->
+                <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 sm:p-7 relative overflow-hidden">
+                    <!-- Encabezado Membrete -->
+                    <div class="flex items-start justify-between gap-3 pb-4 border-b-2 border-andreu-teal">
+                        <svg viewBox="0 0 660 240" class="h-11 w-auto shrink-0">
+                            <polygon points="10,72 28,60 28,84 10,96" fill="#DCD9D4"/>
+                            <polygon points="36,55 54,43 54,67 36,79" fill="#DCD9D4"/>
+                            <polygon points="10,108 28,98 28,122 10,132" fill="#DCD9D4"/>
+                            <polygon points="36,93 54,83 54,107 36,117" fill="#DCD9D4"/>
+                            <polygon points="10,144 28,137 28,158 10,164" fill="#DCD9D4"/>
+                            <polygon points="36,132 54,125 54,149 36,155" fill="#DCD9D4"/>
+                            <polygon points="66,6 184,48 184,174 66,174" fill="#DCD9D4"/>
+                            <path fill-rule="evenodd" d="M125,68 L166,164 L143,164 L135,143 L115,143 L107,164 L84,164 Z M125,97 L119,124 L131,124 Z" fill="#FFFFFF"/>
+                            <text x="193" y="164" fill="#5A9EAC" font-family="Montserrat, sans-serif" font-weight="800" font-size="112" letter-spacing="-2">NDRE</text>
+                            <path d="M556,84 L580,84 L580,127 C580,140 589,147 602,147 C615,147 624,140 624,127 L624,84 L648,84 L648,128 C648,153 629,167 602,167 C575,167 556,153 556,128 Z" fill="#5A9EAC"/>
+                            <circle cx="574" cy="66" r="11" fill="#7E8083"/>
+                            <circle cx="630" cy="66" r="11" fill="#7E8083"/>
+                            <text x="10" y="218" fill="#7E8083" font-family="Montserrat, sans-serif" font-weight="400" font-size="45" textLength="638" lengthAdjust="spacingAndGlyphs">Asesoria y administración.</text>
+                        </svg>
+                        <div class="text-right">
+                            <span id="prev-type-badge" class="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-andreu-tealLight text-andreu-tealDark">REEMPLAZO</span>
+                            <p class="text-[11px] font-mono font-bold text-slate-600 mt-1">FOLIO: <span id="prev-folio">BORRADOR</span></p>
+                            <p class="text-[10px] text-slate-400" id="prev-created-date">--/--/----</p>
+                        </div>
+                    </div>
+
+                    <div class="text-center my-4">
+                        <h4 class="text-sm font-extrabold uppercase tracking-wide text-slate-800">Comprobante de Turno Extra / Reemplazo</h4>
+                        <p class="text-xs font-semibold text-andreu-tealDark mt-0.5">Mes Correspondiente: <span id="prev-month" class="uppercase">--</span></p>
+                    </div>
+
+                    <!-- Ficha Comunidad -->
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 mb-3 text-xs space-y-1">
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500 font-medium">Comunidad:</span>
+                            <span id="prev-building-name" class="font-bold text-slate-800 text-right">Edificio Nero</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500 font-medium">RUT Comunidad:</span>
+                            <span id="prev-building-rut" class="font-mono font-semibold text-slate-700">53.325.158-7</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500 font-medium">Dirección:</span>
+                            <span id="prev-building-addr" class="text-slate-600 text-right">Julio Prado 1646, Ñuñoa</span>
+                        </div>
+                    </div>
+
+                    <!-- Detalle Fechas y Trabajador -->
+                    <div class="space-y-2 text-xs border-t border-b border-slate-100 py-3">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Período:</span>
+                            <span class="font-bold text-slate-800"><span id="prev-start">--</span> al <span id="prev-end">--</span> (<span id="prev-days">1</span> d.)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Trabajador Reemplazante:</span>
+                            <span id="prev-rep-name" class="font-bold text-slate-800">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Identificación:</span>
+                            <span id="prev-rep-doc" class="font-mono font-semibold text-slate-700">--</span>
+                        </div>
+                        <div id="prev-tit-row" class="flex justify-between hidden">
+                            <span class="text-slate-500">Titular Reemplazado:</span>
+                            <span id="prev-tit-info" class="font-medium text-slate-700">--</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500 shrink-0">Motivo:</span>
+                            <span id="prev-reason" class="font-medium text-slate-800 text-right">--</span>
+                        </div>
+                        <div id="prev-amount-row" class="flex justify-between pt-1 border-t border-dashed border-slate-200">
+                            <span class="text-slate-600 font-semibold">Total Estimado:</span>
+                            <span id="prev-total-amount" class="font-extrabold text-andreu-tealDark">$0</span>
+                        </div>
+                    </div>
+
+                    <!-- Pie de Firmas con Timbre Digital Oficial -->
+                    <div class="mt-8 pt-4 grid grid-cols-2 gap-4 items-end text-center relative">
+                        <div>
+                            <div class="h-16"></div>
+                            <div class="border-t border-slate-400 pt-1.5">
+                                <p class="text-[11px] font-bold text-slate-700">Firma Trabajador</p>
+                                <p id="prev-sign-worker-doc" class="text-[10px] text-slate-400 font-mono">RUT / DNI</p>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <!-- Timbre Oficial Estampado -->
+                            <img id="live-stamp-img" alt="Timbre Oficial ANDREÜ" class="w-28 h-28 object-contain mx-auto -mb-5 pointer-events-none select-none opacity-95">
+                            <div class="border-t border-slate-400 pt-1.5 relative z-10">
+                                <p class="text-[11px] font-bold text-andreu-tealDark">Administración ANDREÜ</p>
+                                <p class="text-[10px] text-slate-500">V°B° y Timbre Oficial</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PESTAÑA 2: HISTORIAL Y REPORTES GLOBAL ================= -->
+        <section id="tab-historial" class="tab-content hidden space-y-6">
+            <!-- Tarjetas KPI -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-andreu-tealLight text-andreu-tealDark flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Registros Filtrados</p>
+                        <p id="kpi-count" class="text-xl font-extrabold text-slate-800">0</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Total Días / Turnos</p>
+                        <p id="kpi-days" class="text-xl font-extrabold text-slate-800">0</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Monto Total Período</p>
+                        <p id="kpi-amount" class="text-xl font-extrabold text-emerald-700">$0</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Comunidades Activas</p>
+                        <p id="kpi-buildings" class="text-xl font-extrabold text-slate-800">0 / 6</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Filtros y Exportación Excel -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-filter text-andreu-teal"></i> Matriz Consolidada de Turnos y Reemplazos
+                    </h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="clearFilters()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            <i class="fa-solid fa-rotate-left mr-1"></i>Limpiar Filtros
+                        </button>
+                        <button type="button" onclick="exportGlobalExcel()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-excel"></i> Exportar Global Excel (.xlsx)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Filtrar por Comunidad</label>
+                        <select id="flt-building" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium bg-white">
+                            <option value="">Todas las comunidades (6)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Mes Correspondiente</label>
+                        <input type="month" id="flt-month" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tipo Movimiento</label>
+                        <select id="flt-type" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium bg-white">
+                            <option value="">Todos (Reemplazos y Extras)</option>
+                            <option value="Reemplazo">Solo Reemplazos</option>
+                            <option value="Turno Extra">Solo Turnos Extras</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Buscar Trabajador / Motivo</label>
+                        <input type="text" id="flt-search" oninput="applyFilters()" placeholder="Nombre, RUT/DNI, folio..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                    </div>
+                </div>
+
+                <!-- Tabla Responsiva -->
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                                <th class="py-3 px-3.5">Folio / Mes</th>
+                                <th class="py-3 px-3.5">Comunidad</th>
+                                <th class="py-3 px-3.5">Rango Fechas</th>
+                                <th class="py-3 px-3.5">Trabajador Reemplazante</th>
+                                <th class="py-3 px-3.5">Motivo / Titular</th>
+                                <th class="py-3 px-3.5 text-right">Total</th>
+                                <th class="py-3 px-3.5 text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-table-body" class="divide-y divide-slate-100 text-xs">
+                            <!-- Filas renderizadas dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PESTAÑA 3: CONFIGURACIÓN PROTEGIDA (ADMIN) ================= -->
+        <section id="tab-config" class="tab-content hidden space-y-6">
+            <!-- Banner de Sesión Activa -->
+            <div class="bg-andreu-tealDark text-white rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-base">Panel de Administración ANDREÜ</h2>
+                        <p class="text-xs text-white/80">Gestione usuarios del portal, las 6 comunidades, timbre digital y conexión a la nube.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="logoutPortal()" class="px-4 py-2 rounded-xl bg-white text-andreu-tealDark hover:bg-slate-100 font-bold text-xs transition flex items-center gap-2">
+                    <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </div>
+
+            <!-- Módulo de Gestión de Usuarios del Portal (Crear y Eliminar) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-2xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-users-gear text-andreu-teal"></i> Gestión de Usuarios del Portal
+                        </h3>
+                        <p class="text-xs text-slate-500">Cree y elimine usuarios operadores o administradores. Se sincronizan automáticamente en la nube.</p>
+                    </div>
+                    <span id="users-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-andreu-tealLight text-andreu-tealDark">1 usuario</span>
+                </div>
+
+                <!-- Formulario Crear Usuario -->
+                <form onsubmit="handleCreateUser(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80 items-end">
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nombre Completo *</label>
+                        <input type="text" id="new-user-fullname" required placeholder="Ej: María González" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-andreu-teal outline-hidden">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Usuario Acceso *</label>
+                        <input type="text" id="new-user-username" required placeholder="Ej: mgonzalez" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono focus:border-andreu-teal outline-hidden">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Contraseña *</label>
+                        <input type="password" id="new-user-password" required minlength="4" placeholder="Mín. 4 car." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-andreu-teal outline-hidden">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Rol / Permisos *</label>
+                        <select id="new-user-role" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-andreu-teal outline-hidden">
+                            <option value="operador">Operador (Turnos)</option>
+                            <option value="admin">Administrador (Total)</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="w-full bg-andreu-teal hover:bg-andreu-tealDark text-white font-bold py-2 px-3 rounded-xl text-xs shadow-2xs transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-user-plus"></i> Crear Usuario
+                        </button>
+                    </div>
+                    <div class="sm:col-span-12 pt-2 border-t border-slate-200/80">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <span class="text-[11px] font-bold uppercase text-slate-600">Comunidades Asignadas al Usuario *</span>
+                            <div class="flex gap-2 text-[11px]">
+                                <button type="button" onclick="toggleAllNewUserBuildings(true)" class="text-andreu-tealDark hover:underline font-semibold">Marcar todas</button>
+                                <span class="text-slate-300">|</span>
+                                <button type="button" onclick="toggleAllNewUserBuildings(false)" class="text-slate-500 hover:underline">Desmarcar todas</button>
+                            </div>
+                        </div>
+                        <div id="new-user-buildings-checks" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            <!-- Checkboxes de comunidades renderizados dinámicamente -->
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Tabla de Usuarios Registrados -->
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                                <th class="py-2.5 px-3.5">Nombre</th>
+                                <th class="py-2.5 px-3.5">Usuario</th>
+                                <th class="py-2.5 px-3.5">Rol</th>
+                                <th class="py-2.5 px-3.5">Comunidades Asignadas</th>
+                                <th class="py-2.5 px-3.5 text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body" class="divide-y divide-slate-100 text-xs">
+                            <!-- Usuarios renderizados dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Columna Izquierda: Gestión Dinámica de Comunidades (Crear, Modificar, Eliminar) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">Comunidades Administradas (<span id="buildings-total-label">6</span>)</h3>
+                            <p class="text-xs text-slate-500">Cree nuevas comunidades, modifique sus datos o elimínelas según necesite.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="addNewBuildingItem()" class="px-3 py-1.5 rounded-xl bg-andreu-teal text-white hover:bg-andreu-tealDark text-xs font-bold transition shadow-2xs">
+                                <i class="fa-solid fa-plus mr-1"></i>Agregar Comunidad
+                            </button>
+                            <button type="button" onclick="restoreOfficialSixBuildings()" class="px-3 py-1.5 rounded-xl bg-andreu-tealLight text-andreu-tealDark hover:bg-andreu-teal hover:text-white text-xs font-semibold transition">
+                                <i class="fa-solid fa-building-circle-check mr-1"></i>Restaurar 6 Base
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="buildings-config-list" class="space-y-3">
+                        <!-- Tarjetas de las comunidades -->
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="button" onclick="saveAllConfigToCloud()" class="w-full bg-andreu-teal hover:bg-andreu-tealDark text-white font-bold py-3 px-5 rounded-xl text-sm shadow-xs transition">
+                            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Guardar Comunidades y Timbre en la Nube
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Timbre Oficial, Nube Google Drive / Firebase y Clave -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Personalización Timbre Oficial -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-stamp text-andreu-teal"></i> Timbre Oficial Administración
+                        </h3>
+                        <div class="flex justify-center bg-slate-50 rounded-xl p-3 border border-slate-200">
+                            <img id="cfg-stamp-preview-img" alt="Vista previa timbre" class="w-32 h-32 object-contain">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Arco Superior</label>
+                                <input type="text" id="cfg-stamp-top" oninput="updateConfigStampPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Razón Social</label>
+                                <input type="text" id="cfg-stamp-org" oninput="updateConfigStampPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Subtítulo</label>
+                                <input type="text" id="cfg-stamp-sub" oninput="updateConfigStampPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">RUT Administración</label>
+                                <input type="text" id="cfg-stamp-rut" oninput="updateConfigStampPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block font-semibold text-slate-600 mb-1">Arco Inferior</label>
+                                <input type="text" id="cfg-stamp-bot" oninput="updateConfigStampPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Conexión a Google Drive / Google Sheets (Nube) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-cloud text-andreu-teal"></i> Nube Principal Firebase (turnos-30d87) y Drive
+                        </h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Conectado en tiempo real al proyecto <strong>turnos-30d87</strong>. Opcionalmente puede vincular también una hoja de Google Drive Apps Script.
+                        </p>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">URL Opcional Google Apps Script (/exec)</label>
+                            <input type="url" id="cfg-gdrive-url" placeholder="https://script.google.com/macros/s/.../exec (opcional)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono">
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="saveGoogleDriveConnection()" class="flex-1 bg-andreu-teal hover:bg-andreu-tealDark text-white font-bold py-2 px-3 rounded-xl text-xs transition">
+                                <i class="fa-solid fa-rotate mr-1"></i>Sincronizar Nube Ahora
+                            </button>
+                            <button type="button" onclick="copyAppsScriptCode()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-3 rounded-xl text-xs transition">
+                                <i class="fa-solid fa-copy mr-1"></i>Código Drive
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Credenciales Acceso Administración y Respaldo JSON -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-key text-andreu-teal"></i> Clave Administrador Principal y Respaldo
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Usuario Admin Principal</label>
+                                <input type="text" id="cfg-admin-user" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Nueva Clave Admin</label>
+                                <input type="password" id="cfg-admin-pass" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                            </div>
+                        </div>
+                        <button type="button" onclick="updateAdminCredentials()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-3 rounded-xl text-xs transition">
+                            Actualizar Usuario y Clave Principal
+                        </button>
+
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                            <button type="button" onclick="exportBackupJSON()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-3 rounded-xl text-xs transition">
+                                <i class="fa-solid fa-download mr-1"></i>Descargar Respaldo JSON
+                            </button>
+                            <label class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-3 rounded-xl text-xs transition text-center cursor-pointer">
+                                <i class="fa-solid fa-upload mr-1"></i>Importar JSON
+                                <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    </div> <!-- Fin #main-app-shell -->
+
+    <!-- Modal para Editar Comunidades Asignadas a un Usuario -->
+    <div id="edit-user-buildings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-andreu-tealLight text-andreu-tealDark flex items-center justify-center">
+                        <i class="fa-solid fa-building-user"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">Asignar Comunidades</h3>
+                        <p id="edit-user-b-subtitle" class="text-xs text-slate-500">Seleccione las comunidades permitidas para este usuario.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeEditUserBuildingsModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="edit-user-buildings-list" class="max-h-64 overflow-y-auto space-y-2 pr-1">
+                <!-- Checkboxes dinámicos -->
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeEditUserBuildingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="button" onclick="saveUserAssignedBuildings()" class="px-4 py-2 rounded-xl text-xs font-bold bg-andreu-teal hover:bg-andreu-tealDark text-white">Guardar Asignación</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación para Eliminar Usuario -->
+    <div id="delete-user-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-user-xmark"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-800">Eliminar Usuario</h3>
+                    <p class="text-xs text-slate-500">El usuario perderá acceso inmediato al portal.</p>
+                </div>
+            </div>
+            <p id="delete-user-desc" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeDeleteUserModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="button" onclick="confirmDeleteUser()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">Eliminar Usuario</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación para Eliminar Registro -->
+    <div id="delete-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-trash-can"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-800">Eliminar Registro</h3>
+                    <p class="text-xs text-slate-500">Esta acción eliminará el turno de la nube.</p>
+                </div>
+            </div>
+            <p id="delete-modal-desc" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button type="button" onclick="confirmDeleteRecord()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">Eliminar Definitivamente</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica Principal Conectada a Firebase Cloud Firestore y Google Drive -->
+    <script type="module">
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ================= ESTADO GLOBAL Y COLECCIONES EN LA NUBE =================
+        const CACHE_RECORDS_KEY = 'andreu_cloud_cache_records_v5';
+        const CACHE_CONFIG_KEY = 'andreu_cloud_cache_config_v5';
+        const CUSTOM_CLOUD_KEY = 'andreu_custom_cloud_config_v1';
+        const GDRIVE_WEBAPP_KEY = 'andreu_gdrive_webapp_url_v3';
+        const SESSION_USER_KEY = 'andreu_portal_session_v1';
+        const DEFAULT_DRIVE_URL = "";
+        const OFFICIAL_ADMIN_RUT = '77.729.716-3';
+
+        const USER_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBwV7nQTqOmQ9xn8ge6cUtTuBnA-_NEZtA",
+            authDomain: "turnos-30d87.firebaseapp.com",
+            projectId: "turnos-30d87",
+            storageBucket: "turnos-30d87.firebasestorage.app",
+            messagingSenderId: "281056078170",
+            appId: "1:281056078170:web:7d81e3f03549dd65652b63",
+            measurementId: "G-WLB0DY2ZZS"
+        };
+
+        const DEFAULT_BUILDINGS = [
+            { id: 'edif-1', name: 'Edificio Nero', address: 'Julio Prado 1646, Ñuñoa', rut: '53.325.158-7' },
+            { id: 'edif-2', name: 'Comunidad Habitacional Edificio Exequiel Fernandez Quinientos Diez', address: 'Exequiel Fernandez 510, Ñuñoa', rut: '56.038.570-6' },
+            { id: 'edif-3', name: 'Edificio Activa Blanco Viel', address: 'Ventura Blanco Viel 1377, San Miguel', rut: '53.332.730-3' },
+            { id: 'edif-4', name: 'Edificio Duble 3100', address: 'Duble Almeyda 3100, Ñuñoa', rut: '53.324.913-2' },
+            { id: 'edif-5', name: 'Comunidad Edificio Rodolfo Lenz 605', address: 'Profesor Rodolfo Lenz 605, Ñuñoa', rut: '53.321.219-0' },
+            { id: 'edif-6', name: 'Edificio Montt Plaza', address: 'Manuel Montt 2587, Ñuñoa', rut: '65.015.768-0' }
+        ];
+
+        const DEFAULT_USERS = [
+            {
+                id: 'usr-admin-root',
+                fullName: 'Administrador Principal',
+                username: 'admin',
+                password: 'andreu2026',
+                role: 'admin',
+                isRoot: true,
+                createdAt: new Date().toISOString().slice(0, 10)
+            }
+        ];
+
+        let appConfig = {
+            buildings: JSON.parse(JSON.stringify(DEFAULT_BUILDINGS)),
+            stamp: {
+                topArc: 'ADMINISTRACIÓN DE EDIFICIOS',
+                orgName: 'ANDREÜ',
+                subtitle: 'Asesoría y administración.',
+                rut: OFFICIAL_ADMIN_RUT,
+                bottomArc: 'TIMBRE OFICIAL • AUTORIZADO'
+            },
+            adminAuth: {
+                username: 'admin',
+                password: 'andreu2026'
+            },
+            users: JSON.parse(JSON.stringify(DEFAULT_USERS))
+        };
+
+        let allRecords = [];
+        let filteredRecords = [];
+        let loggedUser = null;
+        let isAdminUnlocked = false;
+        let pendingDeleteId = null;
+        let pendingDeleteUserId = null;
+        let editingUserBuildingsId = null;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubConfig = null;
+        let unsubRecords = null;
+        let gdriveUrl = "";
+        let gdrivePollTimer = null;
+        let firebaseConnected = false;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'andreu-turnos-edificios';
+
+        // ================= UTILIDADES GENERALES =================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function hasGenericBuildingNames(buildings) {
+            return buildings.some(b => /^Edificio\s*[1-6]$/i.test(String(b.name || '').trim()));
+        }
+
+        function isGenericAdminRut(rut) {
+            const clean = String(rut || '').trim().toUpperCase();
+            return !clean || clean.includes('X') || clean === '76.000.000-0';
+        }
+
+        function updateCacheSnapshot() {
+            try {
+                localStorage.setItem(CACHE_RECORDS_KEY, JSON.stringify(allRecords));
+                localStorage.setItem(CACHE_CONFIG_KEY, JSON.stringify(appConfig));
+            } catch (e) {
+                console.warn('No se pudo guardar caché local:', e);
+            }
+        }
+
+        async function sendToGoogleDrive(action, extraData = {}) {
+            const activeUrl = gdriveUrl;
+            if (!activeUrl) return false;
+            try {
+                const payload = {
+                    action,
+                    records: allRecords,
+                    config: appConfig,
+                    ...extraData
+                };
+                const response = await fetch(activeUrl, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                updateSyncBadge('connected', 'Google Drive Conectado • Sincronizado');
+                return true;
+            } catch (err) {
+                console.warn('Error enviando datos a Google Drive:', err);
+                updateSyncBadge('offline', 'Reintentando Google Drive • Respaldo Local');
+                return false;
+            }
+        }
+
+        async function fetchFromGoogleDrive(isInitialBoot = false) {
+            const activeUrl = gdriveUrl || DEFAULT_DRIVE_URL;
+            if (!activeUrl) return false;
+            try {
+                if (isInitialBoot) {
+                    updateSyncBadge('syncing', 'Conectando a Google Drive...');
+                }
+                const separator = activeUrl.includes('?') ? '&' : '?';
+                const response = await fetch(`${activeUrl}${separator}action=getAll&t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+
+                if (data && (data.status === 'ok' || data.ok === true)) {
+                    let needsCloudPush = false;
+
+                    if (Array.isArray(data.records)) {
+                        const localOnly = allRecords.filter(r => String(r.id).startsWith('local-'));
+                        if (data.records.length > 0) {
+                            allRecords = [...data.records];
+                            if (localOnly.length > 0) {
+                                localOnly.forEach(lr => {
+                                    allRecords.unshift({
+                                        ...lr,
+                                        id: `gd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+                                    });
+                                });
+                                needsCloudPush = true;
+                            }
+                        } else if (allRecords.length > 0) {
+                            allRecords = allRecords.map(r =>
+                                String(r.id).startsWith('local-')
+                                    ? { ...r, id: `gd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
+                                    : r
+                            );
+                            needsCloudPush = true;
+                        }
+                    }
+
+                    if (data.config && typeof data.config === 'object') {
+                        if (Array.isArray(data.config.buildings) && data.config.buildings.length > 0 && !hasGenericBuildingNames(data.config.buildings)) {
+                            appConfig.buildings = data.config.buildings.map((b, idx) => ({
+                                id: b.id || `edif-${Date.now()}-${idx}`,
+                                name: b.name || (DEFAULT_BUILDINGS[idx]?.name || 'Nueva Comunidad'),
+                                address: b.address || (DEFAULT_BUILDINGS[idx]?.address || ''),
+                                rut: b.rut || (DEFAULT_BUILDINGS[idx]?.rut || '')
+                            }));
+                        } else {
+                            needsCloudPush = true;
+                        }
+                        if (data.config.stamp) {
+                            appConfig.stamp = {
+                                ...appConfig.stamp,
+                                ...data.config.stamp,
+                                rut: isGenericAdminRut(data.config.stamp.rut) ? OFFICIAL_ADMIN_RUT : data.config.stamp.rut
+                            };
+                            if (isGenericAdminRut(data.config.stamp.rut)) needsCloudPush = true;
+                        }
+                        if (data.config.adminAuth && data.config.adminAuth.username && data.config.adminAuth.password) {
+                            appConfig.adminAuth = data.config.adminAuth;
+                        }
+                        if (Array.isArray(data.config.users) && data.config.users.length > 0) {
+                            appConfig.users = data.config.users;
+                        } else {
+                            needsCloudPush = true;
+                        }
+                        ensureRootAdminUserSynced();
+                    } else {
+                        needsCloudPush = true;
+                    }
+
+                    updateCacheSnapshot();
+                    renderBuildingsUI();
+                    renderUsersTable();
+                    refreshAllStampImages();
+                    applyFilters();
+                    updateLivePreview();
+
+                    if (needsCloudPush) {
+                        await sendToGoogleDrive('syncAll');
+                    }
+
+                    updateSyncBadge('connected', 'Google Drive Conectado • Sincronizado');
+                    return true;
+                }
+                throw new Error('Respuesta no válida de Apps Script');
+            } catch (err) {
+                console.warn('No se pudo leer desde Google Drive:', err);
+                updateSyncBadge('offline', 'Respaldo Local • Reintentar Nube');
+                return false;
+            }
+        }
+
+        window.saveGoogleDriveConnection = async function() {
+            const inputEl = document.getElementById('cfg-gdrive-url');
+            const targetUrl = (inputEl ? inputEl.value : '').trim();
+            if (targetUrl && !targetUrl.startsWith('https://script.google.com/')) {
+                showToast('Ingresa una URL válida de Google Apps Script (/exec).', 'error');
+                return;
+            }
+            gdriveUrl = targetUrl;
+            localStorage.setItem(GDRIVE_WEBAPP_KEY, gdriveUrl);
+
+            if (db && currentUser) {
+                await saveAllConfigToCloud();
+                showToast('Sincronizado con Firebase (turnos-30d87).', 'success');
+            }
+            if (gdriveUrl) {
+                const connected = await fetchFromGoogleDrive(true);
+                if (connected) {
+                    await sendToGoogleDrive('syncAll');
+                    showToast('También sincronizado con Google Drive.', 'success');
+                }
+            } else if (!firebaseConnected) {
+                await initCloudConnection();
+            }
+        };
+
+        window.retryCloudConnection = async function() {
+            await initCloudConnection();
+            if (firebaseConnected) {
+                showToast('Conectado a la nube Firebase (turnos-30d87).', 'success');
+            }
+        };
+
+        function startFirebaseRealtimeListeners() {
+            if (!db || !currentUser) return;
+            if (unsubConfig) unsubConfig();
+            if (unsubRecords) unsubRecords();
+
+            const cfgRef = doc(db, 'artifacts', appId, 'public', 'data', 'config_andreu', 'main');
+            unsubConfig = onSnapshot(cfgRef, async (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    let needsUpdate = false;
+                    if (Array.isArray(data.buildings) && data.buildings.length > 0 && !hasGenericBuildingNames(data.buildings)) {
+                        appConfig.buildings = data.buildings.map((b, idx) => ({
+                            id: b.id || `edif-${Date.now()}-${idx}`,
+                            name: b.name || (DEFAULT_BUILDINGS[idx]?.name || 'Nueva Comunidad'),
+                            address: b.address || (DEFAULT_BUILDINGS[idx]?.address || ''),
+                            rut: b.rut || (DEFAULT_BUILDINGS[idx]?.rut || '')
+                        }));
+                    } else {
+                        needsUpdate = true;
+                    }
+
+                    if (data.stamp) {
+                        appConfig.stamp = {
+                            ...appConfig.stamp,
+                            ...data.stamp,
+                            rut: isGenericAdminRut(data.stamp.rut) ? OFFICIAL_ADMIN_RUT : data.stamp.rut
+                        };
+                        if (isGenericAdminRut(data.stamp.rut)) needsUpdate = true;
+                    }
+
+                    if (data.adminAuth && data.adminAuth.username && data.adminAuth.password) {
+                        appConfig.adminAuth = data.adminAuth;
+                    }
+
+                    if (Array.isArray(data.users) && data.users.length > 0) {
+                        appConfig.users = data.users;
+                    } else {
+                        needsUpdate = true;
+                    }
+
+                    ensureRootAdminUserSynced();
+                    updateCacheSnapshot();
+                    renderBuildingsUI();
+                    renderUsersTable();
+                    refreshAllStampImages();
+                    updateLivePreview();
+
+                    if (needsUpdate) {
+                        await setDoc(cfgRef, appConfig, { merge: true });
+                    }
+                } else {
+                    ensureRootAdminUserSynced();
+                    await setDoc(cfgRef, appConfig);
+                }
+                firebaseConnected = true;
+                updateSyncBadge('connected', 'Nube Conectada (Firebase) • Tiempo Real');
+            }, (err) => {
+                console.error('Error escuchando configuración en Firebase:', err);
+                updateSyncBadge('offline', 'Error permisos Firebase • Respaldo Local');
+            });
+
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'turnos_andreu');
+            unsubRecords = onSnapshot(colRef, async (snapshot) => {
+                const cloudRecs = [];
+                snapshot.forEach(docSnap => {
+                    cloudRecs.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                cloudRecs.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+                // Migrar registros locales pendientes si existen
+                const localPending = allRecords.filter(r => String(r.id).startsWith('local-') || String(r.id).startsWith('gd-'));
+                if (localPending.length > 0 && cloudRecs.length === 0) {
+                    for (const item of localPending) {
+                        const cleanItem = { ...item };
+                        delete cleanItem.id;
+                        await addDoc(colRef, cleanItem);
+                    }
+                    return;
+                }
+
+                allRecords = cloudRecs;
+                updateCacheSnapshot();
+                applyFilters();
+                firebaseConnected = true;
+                updateSyncBadge('connected', 'Nube Conectada (Firebase) • Tiempo Real');
+            }, (err) => {
+                console.error('Error escuchando turnos en Firebase:', err);
+                updateSyncBadge('offline', 'Error lectura Firebase • Respaldo Local');
+            });
+        }
+
+        async function initCloudConnection() {
+            const savedDriveUrl = localStorage.getItem(GDRIVE_WEBAPP_KEY) || '';
+            gdriveUrl = savedDriveUrl.startsWith('https://script.google.com/') ? savedDriveUrl : '';
+            const inputEl = document.getElementById('cfg-gdrive-url');
+            if (inputEl) inputEl.value = gdriveUrl;
+
+            updateSyncBadge('syncing', 'Conectando a nube Firebase...');
+
+            try {
+                const firebaseCfg = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                    ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
+                    : USER_FIREBASE_CONFIG;
+
+                const app = getApps().length ? getApps()[0] : initializeApp(firebaseCfg);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                startFirebaseRealtimeListeners();
+            } catch (e) {
+                console.error('Error conectando Firebase:', e);
+                firebaseConnected = false;
+                updateSyncBadge('offline', 'Nube sin conexión • Respaldo Local');
+                showToast('Activa "Anónimo" en Authentication de Firebase Console para sincronizar.', 'warning');
+            }
+        }
+
+        function loadCachedState() {
+            try {
+                const rawCfg = localStorage.getItem(CACHE_CONFIG_KEY);
+                if (rawCfg) {
+                    const parsedCfg = JSON.parse(rawCfg);
+                    if (Array.isArray(parsedCfg.buildings) && parsedCfg.buildings.length > 0 && !hasGenericBuildingNames(parsedCfg.buildings)) {
+                        appConfig.buildings = parsedCfg.buildings.map((b, idx) => ({
+                            id: b.id || `edif-${Date.now()}-${idx}`,
+                            name: b.name || (DEFAULT_BUILDINGS[idx]?.name || 'Nueva Comunidad'),
+                            address: b.address || (DEFAULT_BUILDINGS[idx]?.address || ''),
+                            rut: b.rut || (DEFAULT_BUILDINGS[idx]?.rut || '')
+                        }));
+                    }
+                    if (parsedCfg.stamp) {
+                        appConfig.stamp = {
+                            ...appConfig.stamp,
+                            ...parsedCfg.stamp,
+                            rut: isGenericAdminRut(parsedCfg.stamp.rut) ? OFFICIAL_ADMIN_RUT : parsedCfg.stamp.rut
+                        };
+                    }
+                    if (parsedCfg.adminAuth && parsedCfg.adminAuth.username && parsedCfg.adminAuth.password) {
+                        appConfig.adminAuth = parsedCfg.adminAuth;
+                    }
+                    if (Array.isArray(parsedCfg.users) && parsedCfg.users.length > 0) {
+                        appConfig.users = parsedCfg.users;
+                    }
+                    ensureRootAdminUserSynced();
+                }
+                const rawRecs = localStorage.getItem(CACHE_RECORDS_KEY);
+                if (rawRecs) {
+                    const parsedRecs = JSON.parse(rawRecs);
+                    if (Array.isArray(parsedRecs)) {
+                        allRecords = parsedRecs;
+                    }
+                }
+            } catch (e) {
+                console.warn('Error cargando caché local:', e);
+            }
+            renderBuildingsUI();
+            renderUsersTable();
+            refreshAllStampImages();
+            applyFilters();
+            updateLivePreview();
+        }
+
+        function ensureRootAdminUserSynced() {
+            if (!Array.isArray(appConfig.users) || appConfig.users.length === 0) {
+                appConfig.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+            }
+            const rootIdx = appConfig.users.findIndex(u => u.isRoot || u.id === 'usr-admin-root');
+            const rootUser = (appConfig.adminAuth && appConfig.adminAuth.username) || 'admin';
+            const rootPass = (appConfig.adminAuth && appConfig.adminAuth.password) || 'andreu2026';
+            if (rootIdx >= 0) {
+                appConfig.users[rootIdx].username = rootUser;
+                appConfig.users[rootIdx].password = rootPass;
+                appConfig.users[rootIdx].role = 'admin';
+                appConfig.users[rootIdx].isRoot = true;
+            } else {
+                appConfig.users.unshift({
+                    id: 'usr-admin-root',
+                    fullName: 'Administrador Principal',
+                    username: rootUser,
+                    password: rootPass,
+                    role: 'admin',
+                    isRoot: true,
+                    createdAt: new Date().toISOString().slice(0, 10)
+                });
+            }
+        }
+
+        function updateSyncBadge(status, label) {
+            const badge = document.getElementById('sync-badge');
+            const dot = document.getElementById('sync-dot');
+            const textEl = document.getElementById('sync-text');
+            const retryBtn = document.getElementById('btn-retry-cloud');
+            const portalDot = document.getElementById('portal-sync-dot');
+            const portalText = document.getElementById('portal-sync-text');
+            if (!badge || !dot || !textEl) return;
+
+            textEl.textContent = label;
+            if (portalText) portalText.textContent = label;
+
+            if (status === 'connected') {
+                badge.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                if (portalDot) portalDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                if (retryBtn) retryBtn.classList.add('hidden');
+            } else if (status === 'syncing') {
+                badge.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+                if (portalDot) portalDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+                if (retryBtn) retryBtn.classList.add('hidden');
+            } else {
+                badge.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 shadow-2xs';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+                if (portalDot) portalDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                if (retryBtn) retryBtn.classList.remove('hidden');
+            }
+        }
+        // ================= PORTAL DE INICIO DE SESIÓN Y GESTIÓN DE USUARIOS =================
+        function getAccessibleBuildingsForCurrentUser() {
+            if (!loggedUser || loggedUser.role === 'admin' || !Array.isArray(loggedUser.assignedBuildings)) {
+                return appConfig.buildings;
+            }
+            const allowedSet = new Set(loggedUser.assignedBuildings);
+            return appConfig.buildings.filter(b => allowedSet.has(b.id));
+        }
+
+        function applyLoggedUserSession(userObj) {
+            const latestUser = appConfig.users.find(u => u.id === userObj.id || u.username === userObj.username) || userObj;
+            loggedUser = latestUser;
+            isAdminUnlocked = latestUser.role === 'admin';
+
+            const portalEl = document.getElementById('login-portal');
+            const appShellEl = document.getElementById('main-app-shell');
+            if (portalEl) portalEl.classList.add('hidden');
+            if (appShellEl) {
+                appShellEl.classList.remove('hidden');
+                appShellEl.classList.add('flex');
+            }
+
+            const nameEl = document.getElementById('session-user-name');
+            const roleEl = document.getElementById('session-user-role');
+            const iconEl = document.getElementById('session-user-icon');
+            if (nameEl) nameEl.textContent = latestUser.fullName || latestUser.username;
+            if (roleEl) {
+                roleEl.textContent = isAdminUnlocked ? 'ADMIN' : 'OPERADOR';
+                roleEl.className = isAdminUnlocked
+                    ? 'px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase bg-andreu-teal text-white'
+                    : 'px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-200 text-slate-700';
+            }
+            if (iconEl) {
+                iconEl.className = isAdminUnlocked
+                    ? 'fa-solid fa-user-shield text-andreu-tealDark'
+                    : 'fa-solid fa-user text-slate-600';
+            }
+
+            const cfgTabBtn = document.getElementById('tab-btn-config');
+            if (cfgTabBtn) {
+                if (isAdminUnlocked) {
+                    cfgTabBtn.classList.remove('hidden');
+                    cfgTabBtn.classList.add('flex');
+                    populateConfigInputs();
+                    renderUsersTable();
+                } else {
+                    cfgTabBtn.classList.add('hidden');
+                    cfgTabBtn.classList.remove('flex');
+                }
+            }
+            renderBuildingsUI();
+            applyFilters();
+            updateLivePreview();
+            switchTab('registro');
+        }
+
+        window.submitPortalLogin = function(e) {
+            e.preventDefault();
+            ensureRootAdminUserSynced();
+            const userIn = document.getElementById('portal-login-user').value.trim().toLowerCase();
+            const passIn = document.getElementById('portal-login-pass').value;
+            const errEl = document.getElementById('portal-login-error');
+
+            const matchedUser = appConfig.users.find(
+                u => String(u.username || '').trim().toLowerCase() === userIn && String(u.password || '') === passIn
+            );
+
+            if (matchedUser) {
+                if (errEl) errEl.classList.add('hidden');
+                try {
+                    sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify({
+                        id: matchedUser.id,
+                        username: matchedUser.username,
+                        fullName: matchedUser.fullName,
+                        role: matchedUser.role
+                    }));
+                } catch (err) {}
+                applyLoggedUserSession(matchedUser);
+                showToast(`Bienvenido(a), ${matchedUser.fullName || matchedUser.username}.`, 'success');
+            } else {
+                if (errEl) errEl.classList.remove('hidden');
+            }
+        };
+
+        window.logoutPortal = function() {
+            loggedUser = null;
+            isAdminUnlocked = false;
+            try {
+                sessionStorage.removeItem(SESSION_USER_KEY);
+            } catch (err) {}
+
+            const portalEl = document.getElementById('login-portal');
+            const appShellEl = document.getElementById('main-app-shell');
+            if (appShellEl) {
+                appShellEl.classList.add('hidden');
+                appShellEl.classList.remove('flex');
+            }
+            if (portalEl) portalEl.classList.remove('hidden');
+
+            const passEl = document.getElementById('portal-login-pass');
+            if (passEl) passEl.value = '';
+            showToast('Sesión cerrada correctamente.', 'info');
+        };
+
+        window.switchTab = function(tabName) {
+            if (tabName === 'config' && !isAdminUnlocked) {
+                showToast('Acceso exclusivo para administradores.', 'warning');
+                return;
+            }
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-andreu-teal', 'text-andreu-tealDark', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+            });
+
+            const targetSection = document.getElementById(`tab-${tabName}`);
+            const targetBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (targetSection) targetSection.classList.remove('hidden');
+            if (targetBtn) {
+                targetBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+                targetBtn.classList.add('border-andreu-teal', 'text-andreu-tealDark', 'font-semibold');
+            }
+        };
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('users-table-body');
+            const badge = document.getElementById('users-count-badge');
+            ensureRootAdminUserSynced();
+
+            if (badge) {
+                badge.textContent = `${appConfig.users.length} ${appConfig.users.length === 1 ? 'usuario' : 'usuarios'}`;
+            }
+            if (!tbody) return;
+
+            tbody.innerHTML = appConfig.users.map(u => {
+                const isRoot = Boolean(u.isRoot || u.id === 'usr-admin-root');
+                const isSelf = loggedUser && loggedUser.id === u.id;
+                const roleBadge = u.role === 'admin'
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-andreu-tealLight text-andreu-tealDark">Administrador</span>`
+                    : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-100 text-slate-700">Operador</span>`;
+
+                let assignedHtml = '';
+                if (u.role === 'admin' || !Array.isArray(u.assignedBuildings)) {
+                    assignedHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-globe"></i> Todas (${appConfig.buildings.length})</span>`;
+                } else if (u.assignedBuildings.length === 0) {
+                    assignedHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-red-50 text-red-600 border border-red-200">Sin comunidades asignadas</span>`;
+                } else {
+                    const matchedNames = appConfig.buildings
+                        .filter(b => u.assignedBuildings.includes(b.id))
+                        .map(b => b.name);
+                    assignedHtml = `
+                        <div class="flex flex-wrap gap-1 max-w-xs">
+                            ${matchedNames.map(n => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium border border-slate-200 truncate max-w-[165px]" title="${escapeHtml(n)}">${escapeHtml(n)}</span>`).join('')}
+                        </div>
+                    `;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-2.5 px-3.5 font-semibold text-slate-800">
+                            ${escapeHtml(u.fullName || u.username)}
+                            ${isSelf ? '<span class="ml-1.5 text-[10px] font-bold text-emerald-600">(Tú)</span>' : ''}
+                        </td>
+                        <td class="py-2.5 px-3.5 font-mono text-slate-700">${escapeHtml(u.username)}</td>
+                        <td class="py-2.5 px-3.5">${roleBadge}</td>
+                        <td class="py-2.5 px-3.5">${assignedHtml}</td>
+                        <td class="py-2.5 px-3.5 text-center whitespace-nowrap">
+                            ${isRoot
+                                ? '<span class="text-[11px] text-slate-400 italic">Principal</span>'
+                                : `<div class="inline-flex items-center gap-1.5">
+                                    <button type="button" onclick="openEditUserBuildingsModal('${escapeHtml(u.id)}')" class="px-2.5 py-1 rounded-lg bg-andreu-tealLight hover:bg-andreu-teal text-andreu-tealDark hover:text-white font-semibold transition inline-flex items-center gap-1" title="Asignar o quitar comunidades">
+                                        <i class="fa-solid fa-building-user"></i> Comunidades
+                                    </button>
+                                    <button type="button" onclick="openDeleteUserModal('${escapeHtml(u.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition inline-flex items-center gap-1" title="Eliminar usuario">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                   </div>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderNewUserBuildingsCheckboxes() {
+            const container = document.getElementById('new-user-buildings-checks');
+            if (!container) return;
+            container.innerHTML = appConfig.buildings.map(b => `
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-andreu-teal cursor-pointer text-xs">
+                    <input type="checkbox" name="new-user-building" value="${escapeHtml(b.id)}" checked class="rounded text-andreu-teal focus:ring-andreu-teal">
+                    <span class="truncate font-medium text-slate-700" title="${escapeHtml(b.name)}">${escapeHtml(b.name)}</span>
+                </label>
+            `).join('');
+        }
+
+        window.toggleAllNewUserBuildings = function(checkedState) {
+            document.querySelectorAll('input[name="new-user-building"]').forEach(cb => {
+                cb.checked = checkedState;
+            });
+        };
+
+        window.openEditUserBuildingsModal = function(userId) {
+            const user = appConfig.users.find(u => u.id === userId);
+            if (!user) return;
+            editingUserBuildingsId = userId;
+            document.getElementById('edit-user-b-subtitle').textContent = `Usuario: ${user.fullName || user.username} (${user.role.toUpperCase()})`;
+            const assignedSet = Array.isArray(user.assignedBuildings)
+                ? new Set(user.assignedBuildings)
+                : new Set(appConfig.buildings.map(b => b.id));
+
+            const listEl = document.getElementById('edit-user-buildings-list');
+            listEl.innerHTML = appConfig.buildings.map(b => `
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <input type="checkbox" name="edit-user-b-item" value="${escapeHtml(b.id)}" ${assignedSet.has(b.id) ? 'checked' : ''} class="rounded text-andreu-teal focus:ring-andreu-teal">
+                        <div class="truncate">
+                            <span class="font-bold text-slate-800 block truncate">${escapeHtml(b.name)}</span>
+                            <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(b.rut)} • ${escapeHtml(b.address)}</span>
+                        </div>
+                    </div>
+                </label>
+            `).join('');
+
+            const modal = document.getElementById('edit-user-buildings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeEditUserBuildingsModal = function() {
+            editingUserBuildingsId = null;
+            const modal = document.getElementById('edit-user-buildings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveUserAssignedBuildings = async function() {
+            if (!editingUserBuildingsId || !isAdminUnlocked) return;
+            const selectedIds = Array.from(document.querySelectorAll('input[name="edit-user-b-item"]:checked')).map(el => el.value);
+            const idx = appConfig.users.findIndex(u => u.id === editingUserBuildingsId);
+            if (idx >= 0) {
+                appConfig.users[idx].assignedBuildings = selectedIds;
+            }
+            closeEditUserBuildingsModal();
+            renderUsersTable();
+            await saveAllConfigToCloud();
+            showToast('Comunidades asignadas actualizadas y sincronizadas.', 'success');
+        };
+
+        window.handleCreateUser = async function(e) {
+            e.preventDefault();
+            if (!isAdminUnlocked) return;
+
+            const fullName = document.getElementById('new-user-fullname').value.trim();
+            const username = document.getElementById('new-user-username').value.trim().toLowerCase();
+            const password = document.getElementById('new-user-password').value;
+            const role = document.getElementById('new-user-role').value;
+            const selectedBuildings = Array.from(document.querySelectorAll('input[name="new-user-building"]:checked')).map(cb => cb.value);
+
+            if (!fullName || !username || password.length < 4) {
+                showToast('Complete todos los campos (clave mínimo 4 caracteres).', 'warning');
+                return;
+            }
+
+            if (role !== 'admin' && selectedBuildings.length === 0) {
+                showToast('Asigne al menos una comunidad al usuario operador.', 'warning');
+                return;
+            }
+
+            if (appConfig.users.some(u => String(u.username || '').toLowerCase() === username)) {
+                showToast(`El usuario "${username}" ya existe.`, 'error');
+                return;
+            }
+
+            const newUser = {
+                id: `usr-${Date.now()}`,
+                fullName,
+                username,
+                password,
+                role: role === 'admin' ? 'admin' : 'operador',
+                assignedBuildings: role === 'admin' ? appConfig.buildings.map(b => b.id) : selectedBuildings,
+                isRoot: false,
+                createdAt: new Date().toISOString().slice(0, 10)
+            };
+
+            appConfig.users.push(newUser);
+            renderUsersTable();
+            document.getElementById('new-user-fullname').value = '';
+            document.getElementById('new-user-username').value = '';
+            document.getElementById('new-user-password').value = '';
+            document.getElementById('new-user-role').value = 'operador';
+            toggleAllNewUserBuildings(true);
+
+            await saveAllConfigToCloud();
+            showToast(`Usuario "${username}" creado con ${newUser.assignedBuildings.length} comunidad(es).`, 'success');
+        };
+
+        window.openDeleteUserModal = function(userId) {
+            const target = appConfig.users.find(u => u.id === userId);
+            if (!target || target.isRoot) return;
+            pendingDeleteUserId = userId;
+            document.getElementById('delete-user-desc').textContent = `${target.fullName} (Usuario: ${target.username} • Rol: ${target.role.toUpperCase()})`;
+            const modal = document.getElementById('delete-user-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeDeleteUserModal = function() {
+            pendingDeleteUserId = null;
+            const modal = document.getElementById('delete-user-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.confirmDeleteUser = async function() {
+            if (!pendingDeleteUserId || !isAdminUnlocked) return;
+            const idToDel = pendingDeleteUserId;
+            closeDeleteUserModal();
+
+            appConfig.users = appConfig.users.filter(u => u.id !== idToDel || u.isRoot);
+            renderUsersTable();
+            await saveAllConfigToCloud();
+            showToast('Usuario eliminado correctamente.', 'info');
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+                error: 'bg-red-50 border-red-200 text-red-800',
+                warning: 'bg-amber-50 border-amber-200 text-amber-800',
+                info: 'bg-slate-800 border-slate-700 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-xmark',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ================= NAVEGACIÓN Y ACCESO ADMINISTRACIÓN =================
+        window.switchTab = function(tabName) {
+            if (tabName === 'config' && !isAdminUnlocked) {
+                openAdminLoginModal();
+                return;
+            }
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-andreu-teal', 'text-andreu-tealDark', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+            });
+
+            const targetSection = document.getElementById(`tab-${tabName}`);
+            const targetBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (targetSection) targetSection.classList.remove('hidden');
+            if (targetBtn) {
+                targetBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+                targetBtn.classList.add('border-andreu-teal', 'text-andreu-tealDark', 'font-semibold');
+            }
+        };
+
+        window.handleAdminAccessClick = function() {
+            if (isAdminUnlocked) {
+                switchTab('config');
+            } else {
+                openAdminLoginModal();
+            }
+        };
+
+        window.openAdminLoginModal = function() {
+            const modal = document.getElementById('admin-login-modal');
+            const errEl = document.getElementById('admin-login-error');
+            const passEl = document.getElementById('login-admin-pass');
+            if (errEl) errEl.classList.add('hidden');
+            if (passEl) passEl.value = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('login-admin-user')?.focus(), 50);
+        };
+
+        window.closeAdminLoginModal = function() {
+            const modal = document.getElementById('admin-login-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.submitAdminLogin = function(e) {
+            e.preventDefault();
+            const userIn = document.getElementById('login-admin-user').value.trim();
+            const passIn = document.getElementById('login-admin-pass').value;
+            const validUser = (appConfig.adminAuth && appConfig.adminAuth.username) || 'admin';
+            const validPass = (appConfig.adminAuth && appConfig.adminAuth.password) || 'andreu2026';
+
+            if (userIn === validUser && passIn === validPass) {
+                isAdminUnlocked = true;
+                closeAdminLoginModal();
+                const cfgTabBtn = document.getElementById('tab-btn-config');
+                if (cfgTabBtn) {
+                    cfgTabBtn.classList.remove('hidden');
+                    cfgTabBtn.classList.add('flex');
+                }
+                const accessIcon = document.getElementById('admin-access-icon');
+                const accessText = document.getElementById('admin-access-text');
+                if (accessIcon) accessIcon.className = 'fa-solid fa-unlock text-emerald-600';
+                if (accessText) accessText.textContent = 'Admin Activo';
+                populateConfigInputs();
+                switchTab('config');
+                showToast('Acceso de administración desbloqueado.', 'success');
+            } else {
+                document.getElementById('admin-login-error')?.classList.remove('hidden');
+            }
+        };
+
+        window.lockAdminMode = function() {
+            isAdminUnlocked = false;
+            const cfgTabBtn = document.getElementById('tab-btn-config');
+            if (cfgTabBtn) {
+                cfgTabBtn.classList.add('hidden');
+                cfgTabBtn.classList.remove('flex');
+            }
+            const accessIcon = document.getElementById('admin-access-icon');
+            const accessText = document.getElementById('admin-access-text');
+            if (accessIcon) accessIcon.className = 'fa-solid fa-lock text-andreu-tealDark';
+            if (accessText) accessText.textContent = 'Acceso Administración';
+            switchTab('registro');
+            showToast('Sesión de administración cerrada.', 'info');
+        };
+
+        // ================= GENERACIÓN CANVAS DE LOGOTIPO Y TIMBRE OFICIAL =================
+        function drawArcText(ctx, text, centerX, centerY, radius, startAngle, endAngle, isBottom) {
+            const chars = String(text || '').toUpperCase().split('');
+            if (chars.length === 0) return;
+            const totalAngle = endAngle - startAngle;
+            const step = chars.length > 1 ? totalAngle / (chars.length - 1) : 0;
+
+            chars.forEach((ch, i) => {
+                const angle = chars.length === 1 ? (startAngle + endAngle) / 2 : startAngle + i * step;
+                ctx.save();
+                ctx.translate(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius);
+                ctx.rotate(isBottom ? angle - Math.PI / 2 : angle + Math.PI / 2);
+                ctx.fillText(ch, 0, 0);
+                ctx.restore();
+            });
+        }
+
+        function generateOfficialStampDataURL() {
+            const size = 600;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const cx = size / 2;
+            const cy = size / 2;
+
+            ctx.clearRect(0, 0, size, size);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate((-6 * Math.PI) / 180);
+            ctx.translate(-cx, -cy);
+
+            const inkColor = '#468694';
+            ctx.strokeStyle = inkColor;
+            ctx.fillStyle = inkColor;
+
+            // Doble anillo exterior
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 268, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 252, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Anillo interior
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 184, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Texto en arcos superior e inferior
+            ctx.font = '700 23px Montserrat, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            drawArcText(ctx, appConfig.stamp.topArc || 'ADMINISTRACIÓN DE EDIFICIOS', cx, cy, 218, -Math.PI * 0.82, -Math.PI * 0.18, false);
+            drawArcText(ctx, appConfig.stamp.bottomArc || 'TIMBRE OFICIAL • AUTORIZADO', cx, cy, 218, Math.PI * 0.82, Math.PI * 0.18, true);
+
+            // Mini-isotipo edificio ANDREÜ central
+            ctx.save();
+            ctx.translate(cx - 28, cy - 118);
+            ctx.fillStyle = 'rgba(70, 134, 148, 0.25)';
+            ctx.beginPath();
+            ctx.moveTo(12, 4);
+            ctx.lineTo(48, 16);
+            ctx.lineTo(48, 52);
+            ctx.lineTo(12, 52);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = inkColor;
+            ctx.font = '900 32px Montserrat, Arial, sans-serif';
+            ctx.fillText('A', 30, 36);
+            ctx.restore();
+
+            // Razón Social Central
+            ctx.fillStyle = inkColor;
+            ctx.font = '900 44px Montserrat, Arial, sans-serif';
+            ctx.fillText((appConfig.stamp.orgName || 'ANDREÜ').toUpperCase(), cx, cy - 12);
+
+            // Línea divisoria
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 135, cy + 18);
+            ctx.lineTo(cx + 135, cy + 18);
+            ctx.stroke();
+
+            // Subtítulo y RUT
+            ctx.font = '600 18px Montserrat, Arial, sans-serif';
+            ctx.fillText(appConfig.stamp.subtitle || 'Asesoría y administración.', cx, cy + 44);
+
+            const rutVal = isGenericAdminRut(appConfig.stamp.rut) ? OFFICIAL_ADMIN_RUT : appConfig.stamp.rut;
+            ctx.font = '800 20px Montserrat, Arial, sans-serif';
+            ctx.fillText(`RUT: ${rutVal}`, cx, cy + 74);
+
+            ctx.restore();
+            return canvas.toDataURL('image/png');
+        }
+
+        function generateOfficialLogoDataURL() {
+            const width = 660;
+            const height = 240;
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Ventanas trapezoidales gris cálido #DCD9D4
+            ctx.fillStyle = '#DCD9D4';
+            const polys = [
+                [[10, 72], [28, 60], [28, 84], [10, 96]],
+                [[36, 55], [54, 43], [54, 67], [36, 79]],
+                [[10, 108], [28, 98], [28, 122], [10, 132]],
+                [[36, 93], [54, 83], [54, 107], [36, 117]],
+                [[10, 144], [28, 137], [28, 158], [10, 164]],
+                [[36, 132], [54, 125], [54, 149], [36, 155]],
+                [[66, 6], [184, 48], [184, 174], [66, 174]]
+            ];
+            polys.forEach(pts => {
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+                ctx.closePath();
+                ctx.fill();
+            });
+
+            // Letra "A" blanca dentro del bloque
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(125, 68);
+            ctx.lineTo(166, 164);
+            ctx.lineTo(143, 164);
+            ctx.lineTo(135, 143);
+            ctx.lineTo(115, 143);
+            ctx.lineTo(107, 164);
+            ctx.lineTo(84, 164);
+            ctx.closePath();
+            ctx.moveTo(125, 97);
+            ctx.lineTo(119, 124);
+            ctx.lineTo(131, 124);
+            ctx.closePath();
+            ctx.fill('evenodd');
+
+            // Letras "NDRE" en turquesa #5A9EAC
+            ctx.fillStyle = '#5A9EAC';
+            ctx.font = '800 112px Montserrat, Arial, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText('NDRE', 193, 164);
+
+            // Letra "U"
+            ctx.beginPath();
+            ctx.moveTo(556, 84);
+            ctx.lineTo(580, 84);
+            ctx.lineTo(580, 127);
+            ctx.bezierCurveTo(580, 140, 589, 147, 602, 147);
+            ctx.bezierCurveTo(615, 147, 624, 140, 624, 127);
+            ctx.lineTo(624, 84);
+            ctx.lineTo(648, 84);
+            ctx.lineTo(648, 128);
+            ctx.bezierCurveTo(648, 153, 629, 167, 602, 167);
+            ctx.bezierCurveTo(575, 167, 556, 153, 556, 128);
+            ctx.closePath();
+            ctx.fill();
+
+            // Diéresis gris #7E8083
+            ctx.fillStyle = '#7E8083';
+            ctx.beginPath();
+            ctx.arc(574, 66, 11, 0, Math.PI * 2);
+            ctx.arc(630, 66, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Subtítulo alineado
+            ctx.font = '400 45px Montserrat, Arial, sans-serif';
+            ctx.fillText('Asesoria y administración.', 10, 218, 638);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function refreshAllStampImages() {
+            const dataUrl = generateOfficialStampDataURL();
+            const liveImg = document.getElementById('live-stamp-img');
+            const cfgImg = document.getElementById('cfg-stamp-preview-img');
+            if (liveImg) liveImg.src = dataUrl;
+            if (cfgImg) cfgImg.src = dataUrl;
+        }
+
+        window.updateConfigStampPreview = function() {
+            appConfig.stamp = {
+                topArc: document.getElementById('cfg-stamp-top').value.trim() || 'ADMINISTRACIÓN DE EDIFICIOS',
+                orgName: document.getElementById('cfg-stamp-org').value.trim() || 'ANDREÜ',
+                subtitle: document.getElementById('cfg-stamp-sub').value.trim() || 'Asesoría y administración.',
+                rut: document.getElementById('cfg-stamp-rut').value.trim() || OFFICIAL_ADMIN_RUT,
+                bottomArc: document.getElementById('cfg-stamp-bot').value.trim() || 'TIMBRE OFICIAL • AUTORIZADO'
+            };
+            refreshAllStampImages();
+        };
+
+        // ================= VALIDACIÓN RUT Y DOCUMENTOS FLEXIBLES =================
+        function formatChileanRut(raw) {
+            let clean = String(raw || '').replace(/[^0-9kK]/g, '').toUpperCase();
+            if (clean.length <= 1) return clean;
+            const body = clean.slice(0, -1);
+            const dv = clean.slice(-1);
+            const formattedBody = body.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return `${formattedBody}-${dv}`;
+        }
+
+        function validateChileanRut(rutFormatted) {
+            const clean = String(rutFormatted || '').replace(/[^0-9kK]/g, '').toUpperCase();
+            if (clean.length < 7) return false;
+            const body = clean.slice(0, -1);
+            const dv = clean.slice(-1);
+            let sum = 0;
+            let mul = 2;
+            for (let i = body.length - 1; i >= 0; i--) {
+                sum += parseInt(body[i], 10) * mul;
+                mul = mul === 7 ? 2 : mul + 1;
+            }
+            const res = 11 - (sum % 11);
+            const expectedDv = res === 11 ? '0' : res === 10 ? 'K' : String(res);
+            return dv === expectedDv;
+        }
+
+        window.handleDocTypeChange = function(prefix) {
+            const typeEl = document.getElementById(`inp-${prefix}-doc-type`);
+            const docEl = document.getElementById(`inp-${prefix}-doc`);
+            const hintEl = document.getElementById(`${prefix}-doc-hint`);
+            if (!typeEl || !docEl) return;
+
+            if (typeEl.value === 'RUT') {
+                docEl.placeholder = '12.345.678-9';
+                if (docEl.value) docEl.value = formatChileanRut(docEl.value);
+            } else {
+                docEl.placeholder = typeEl.value === 'DNI' ? 'N° DNI' : 'N° Documento';
+                if (hintEl) hintEl.classList.add('hidden');
+            }
+            updateLivePreview();
+        };
+
+        window.handleDocInput = function(prefix) {
+            const typeEl = document.getElementById(`inp-${prefix}-doc-type`);
+            const docEl = document.getElementById(`inp-${prefix}-doc`);
+            const hintEl = document.getElementById(`${prefix}-doc-hint`);
+            if (!typeEl || !docEl) return;
+
+            if (typeEl.value === 'RUT') {
+                docEl.value = formatChileanRut(docEl.value);
+                if (hintEl) {
+                    if (docEl.value.length >= 8) {
+                        const valid = validateChileanRut(docEl.value);
+                        hintEl.classList.remove('hidden');
+                        hintEl.className = valid ? 'text-[11px] mt-0.5 text-emerald-600 font-semibold' : 'text-[11px] mt-0.5 text-amber-600 font-semibold';
+                        hintEl.textContent = valid ? 'RUT válido' : 'Verifique dígito verificador';
+                    } else {
+                        hintEl.classList.add('hidden');
+                    }
+                }
+            }
+            updateLivePreview();
+        };
+
+        // ================= GESTIÓN DE FECHAS Y VISTA PREVIA =================
+        function formatMonthLabel(ym) {
+            if (!ym || !ym.includes('-')) return '--';
+            const [y, m] = ym.split('-');
+            const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            const idx = parseInt(m, 10) - 1;
+            return `${months[idx] || m} ${y}`;
+        }
+
+        function formatDateDisplay(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return '--';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        window.onStartDateChange = function() {
+            const startVal = document.getElementById('inp-start').value;
+            const endEl = document.getElementById('inp-end');
+            const monthEl = document.getElementById('inp-month');
+            if (startVal) {
+                if (!endEl.value || endEl.value < startVal) {
+                    endEl.value = startVal;
+                }
+                if (monthEl) {
+                    monthEl.value = startVal.slice(0, 7);
+                }
+            }
+            calculateDaysAndPreview();
+        };
+
+        window.calculateDaysAndPreview = function() {
+            const startVal = document.getElementById('inp-start').value;
+            const endVal = document.getElementById('inp-end').value;
+            const daysEl = document.getElementById('inp-days');
+            if (startVal && endVal) {
+                const d1 = new Date(`${startVal}T00:00:00`);
+                const d2 = new Date(`${endVal}T00:00:00`);
+                const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+                if (diff >= 1) {
+                    daysEl.value = diff;
+                }
+            }
+            updateLivePreview();
+        };
+
+        window.toggleTitularSection = function() {
+            const typeVal = document.getElementById('inp-type').value;
+            const titularBox = document.getElementById('titular-box');
+            if (titularBox) {
+                titularBox.classList.toggle('opacity-75', typeVal !== 'Reemplazo');
+            }
+        };
+
+        window.updateLivePreview = function() {
+            const accessibleBuildings = getAccessibleBuildingsForCurrentUser();
+            const buildingId = document.getElementById('inp-building')?.value;
+            const building = accessibleBuildings.find(b => b.id === buildingId) || accessibleBuildings[0] || appConfig.buildings[0];
+            if (!building) return;
+            const typeVal = document.getElementById('inp-type')?.value || 'Reemplazo';
+            const monthVal = document.getElementById('inp-month')?.value || '';
+            const startVal = document.getElementById('inp-start')?.value || '';
+            const endVal = document.getElementById('inp-end')?.value || '';
+            const daysVal = parseFloat(document.getElementById('inp-days')?.value || '1') || 1;
+            const repName = document.getElementById('inp-rep-name')?.value.trim() || '--';
+            const repDocType = document.getElementById('inp-rep-doc-type')?.value || 'RUT';
+            const repDoc = document.getElementById('inp-rep-doc')?.value.trim() || '--';
+            const titName = document.getElementById('inp-tit-name')?.value.trim() || '';
+            const titDocType = document.getElementById('inp-tit-doc-type')?.value || 'RUT';
+            const titDoc = document.getElementById('inp-tit-doc')?.value.trim() || '';
+            const reasonVal = document.getElementById('inp-reason')?.value.trim() || '--';
+            const unitAmount = parseFloat(document.getElementById('inp-amount')?.value || '0') || 0;
+            const totalAmount = Math.round(unitAmount * daysVal);
+
+            document.getElementById('prev-type-badge').textContent = typeVal.toUpperCase();
+            document.getElementById('prev-created-date').textContent = new Date().toLocaleDateString('es-CL');
+            document.getElementById('prev-month').textContent = formatMonthLabel(monthVal);
+            document.getElementById('prev-building-name').textContent = building.name;
+            document.getElementById('prev-building-rut').textContent = building.rut;
+            document.getElementById('prev-building-addr').textContent = building.address;
+            document.getElementById('prev-start').textContent = formatDateDisplay(startVal);
+            document.getElementById('prev-end').textContent = formatDateDisplay(endVal);
+            document.getElementById('prev-days').textContent = daysVal;
+            document.getElementById('prev-rep-name').textContent = repName;
+            document.getElementById('prev-rep-doc').textContent = repDoc !== '--' ? `${repDocType}: ${repDoc}` : '--';
+            document.getElementById('prev-sign-worker-doc').textContent = repDoc !== '--' ? `${repDocType}: ${repDoc}` : 'RUT / DNI';
+
+            const titRow = document.getElementById('prev-tit-row');
+            if (titName) {
+                titRow.classList.remove('hidden');
+                document.getElementById('prev-tit-info').textContent = titDoc ? `${titName} (${titDocType}: ${titDoc})` : titName;
+            } else {
+                titRow.classList.add('hidden');
+            }
+
+            document.getElementById('prev-reason').textContent = reasonVal;
+            document.getElementById('prev-total-amount').textContent = `$${totalAmount.toLocaleString('es-CL')}`;
+        };
+
+        window.resetEntryForm = function() {
+            document.getElementById('turno-form').reset();
+            const today = new Date().toISOString().slice(0, 10);
+            document.getElementById('inp-start').value = today;
+            document.getElementById('inp-end').value = today;
+            document.getElementById('inp-month').value = today.slice(0, 7);
+            document.getElementById('inp-days').value = 1;
+            document.getElementById('rep-doc-hint')?.classList.add('hidden');
+            updateLivePreview();
+        };
+
+        // ================= GUARDADO Y ELIMINACIÓN DE REGISTROS =================
+        function buildRecordFromForm() {
+            const buildingId = document.getElementById('inp-building').value;
+            const building = appConfig.buildings.find(b => b.id === buildingId) || appConfig.buildings[0];
+            const daysVal = parseFloat(document.getElementById('inp-days').value || '1') || 1;
+            const unitAmount = parseFloat(document.getElementById('inp-amount').value || '0') || 0;
+            const folioNum = `AND-${new Date().getFullYear()}-${String(allRecords.length + 1).padStart(4, '0')}`;
+
+            return {
+                folio: folioNum,
+                buildingId: building.id,
+                buildingName: building.name,
+                buildingRut: building.rut,
+                buildingAddress: building.address,
+                type: document.getElementById('inp-type').value,
+                month: document.getElementById('inp-month').value,
+                startDate: document.getElementById('inp-start').value,
+                endDate: document.getElementById('inp-end').value,
+                days: daysVal,
+                repName: document.getElementById('inp-rep-name').value.trim(),
+                repDocType: document.getElementById('inp-rep-doc-type').value,
+                repDoc: document.getElementById('inp-rep-doc').value.trim(),
+                titName: document.getElementById('inp-tit-name').value.trim(),
+                titDocType: document.getElementById('inp-tit-doc-type').value,
+                titDoc: document.getElementById('inp-tit-doc').value.trim(),
+                reason: document.getElementById('inp-reason').value.trim(),
+                unitAmount: unitAmount,
+                totalAmount: Math.round(unitAmount * daysVal),
+                notes: document.getElementById('inp-notes').value.trim(),
+                createdAt: new Date().toISOString()
+            };
+        }
+
+        window.handleFormSubmit = async function(e) {
+            e.preventDefault();
+            const record = buildRecordFromForm();
+
+            try {
+                if (db && currentUser) {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'turnos_andreu');
+                    await addDoc(colRef, record);
+                    if (gdriveUrl) sendToGoogleDrive('upsertRecord', { record });
+                    showToast('Guardado en la nube Firebase y comprobante generado.', 'success');
+                } else if (gdriveUrl) {
+                    record.id = `gd-${Date.now()}`;
+                    allRecords.unshift(record);
+                    updateCacheSnapshot();
+                    applyFilters();
+                    await sendToGoogleDrive('upsertRecord', { record });
+                    showToast('Guardado en Google Drive y comprobante generado.', 'success');
+                } else {
+                    record.id = `local-${Date.now()}`;
+                    allRecords.unshift(record);
+                    updateCacheSnapshot();
+                    applyFilters();
+                    showToast('Guardado en respaldo local.', 'warning');
+                }
+
+                generateReceiptPDF(record);
+                resetEntryForm();
+            } catch (err) {
+                console.error('Error al guardar registro:', err);
+                record.id = `local-${Date.now()}`;
+                allRecords.unshift(record);
+                updateCacheSnapshot();
+                applyFilters();
+                generateReceiptPDF(record);
+                showToast('Guardado en respaldo local tras error de red.', 'warning');
+            }
+        };
+
+        window.downloadCurrentDraftPDF = function() {
+            const draft = buildRecordFromForm();
+            draft.folio = 'BORRADOR';
+            generateReceiptPDF(draft);
+        };
+
+        window.openDeleteModal = function(recordId) {
+            const rec = allRecords.find(r => r.id === recordId);
+            if (!rec) return;
+            pendingDeleteId = recordId;
+            document.getElementById('delete-modal-desc').textContent = `${rec.folio || 'Sin Folio'} • ${rec.buildingName} — ${rec.repName} (${formatDateDisplay(rec.startDate)})`;
+            const modal = document.getElementById('delete-confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeDeleteModal = function() {
+            pendingDeleteId = null;
+            const modal = document.getElementById('delete-confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.confirmDeleteRecord = async function() {
+            if (!pendingDeleteId) return;
+            const idToDelete = pendingDeleteId;
+            closeDeleteModal();
+
+            try {
+                if (db && currentUser && !String(idToDelete).startsWith('local-') && !String(idToDelete).startsWith('gd-')) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'turnos_andreu', idToDelete);
+                    await deleteDoc(docRef);
+                    if (gdriveUrl) sendToGoogleDrive('deleteRecord', { id: idToDelete });
+                    showToast('Registro eliminado de la nube Firebase.', 'info');
+                } else {
+                    allRecords = allRecords.filter(r => r.id !== idToDelete);
+                    updateCacheSnapshot();
+                    applyFilters();
+                    if (gdriveUrl) await sendToGoogleDrive('deleteRecord', { id: idToDelete });
+                    showToast('Registro eliminado.', 'info');
+                }
+            } catch (err) {
+                console.error('Error eliminando:', err);
+                allRecords = allRecords.filter(r => r.id !== idToDelete);
+                updateCacheSnapshot();
+                applyFilters();
+                showToast('Registro eliminado localmente.', 'warning');
+            }
+        };
+
+        // ================= GENERACIÓN PDF OFICIAL CON TIMBRE ANDREÜ =================
+        window.generateReceiptPDF = function(rec) {
+            const { jsPDF } = window.jspdf;
+            const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+
+            const logoDataUrl = generateOfficialLogoDataURL();
+            const stampDataUrl = generateOfficialStampDataURL();
+
+            // Marco exterior sutil
+            docPdf.setDrawColor(220, 217, 212);
+            docPdf.setLineWidth(0.5);
+            docPdf.rect(14, 14, 188, 250);
+
+            // Logotipo oficial ANDREÜ (66mm x 24mm proporción exacta 2.75:1)
+            docPdf.addImage(logoDataUrl, 'PNG', 20, 20, 66, 24);
+
+            // Caja Folio y Tipo
+            docPdf.setFillColor(234, 243, 245);
+            docPdf.roundedRect(142, 20, 54, 24, 3, 3, 'F');
+            docPdf.setTextColor(70, 134, 148);
+            docPdf.setFont('helvetica', 'bold');
+            docPdf.setFontSize(9);
+            docPdf.text(String(rec.type || 'REEMPLAZO').toUpperCase(), 169, 27, { align: 'center' });
+            docPdf.setTextColor(40, 40, 40);
+            docPdf.setFontSize(10);
+            docPdf.text(`FOLIO: ${rec.folio || 'S/N'}`, 169, 34, { align: 'center' });
+            docPdf.setFont('helvetica', 'normal');
+            docPdf.setFontSize(8);
+            docPdf.setTextColor(100, 100, 100);
+            docPdf.text(`Emisión: ${new Date().toLocaleDateString('es-CL')}`, 169, 40, { align: 'center' });
+
+            // Línea separadora corporativa
+            docPdf.setDrawColor(90, 158, 172);
+            docPdf.setLineWidth(0.8);
+            docPdf.line(20, 49, 196, 49);
+
+            // Título Documento
+            docPdf.setTextColor(30, 41, 59);
+            docPdf.setFont('helvetica', 'bold');
+            docPdf.setFontSize(14);
+            docPdf.text('COMPROBANTE DE TURNO EXTRA / REEMPLAZO', 108, 60, { align: 'center' });
+
+            docPdf.setTextColor(70, 134, 148);
+            docPdf.setFontSize(10);
+            docPdf.text(`MES DE IMPUTACIÓN: ${formatMonthLabel(rec.month).toUpperCase()}`, 108, 67, { align: 'center' });
+
+            // Bloque 1: Datos de la Comunidad
+            let y = 76;
+            docPdf.setFillColor(244, 243, 240);
+            docPdf.roundedRect(20, y, 176, 26, 2.5, 2.5, 'F');
+            docPdf.setTextColor(70, 134, 148);
+            docPdf.setFontSize(8.5);
+            docPdf.setFont('helvetica', 'bold');
+            docPdf.text('IDENTIFICACIÓN DE LA COMUNIDAD / EDIFICIO', 25, y + 6);
+
+            docPdf.setTextColor(30, 41, 59);
+            docPdf.setFontSize(10);
+            docPdf.text(String(rec.buildingName || ''), 25, y + 13);
+            docPdf.setFont('helvetica', 'normal');
+            docPdf.setFontSize(9);
+            docPdf.setTextColor(80, 80, 80);
+            docPdf.text(`RUT Comunidad: ${rec.buildingRut || '--'}   |   Dirección: ${rec.buildingAddress || '--'}`, 25, y + 20);
+
+            // Bloque 2: Detalle del Turno y Trabajadores
+            y = 110;
+            const rows = [
+                ['Tipo de Movimiento:', rec.type || '--'],
+                ['Mes Correspondiente:', formatMonthLabel(rec.month)],
+                ['Fecha de Inicio:', formatDateDisplay(rec.startDate)],
+                ['Fecha de Término:', formatDateDisplay(rec.endDate)],
+                ['Total Días / Turnos:', `${rec.days} día(s)`],
+                ['Trabajador Reemplazante:', rec.repName || '--'],
+                [`Identificación (${rec.repDocType || 'RUT'}):`, rec.repDoc || '--']
+            ];
+
+            if (rec.titName) {
+                rows.push(['Trabajador Titular Reemplazado:', `${rec.titName}${rec.titDoc ? ` (${rec.titDocType || 'RUT'}: ${rec.titDoc})` : ''}`]);
+            }
+            rows.push(['Motivo del Reemplazo / Turno:', rec.reason || '--']);
+            if (rec.notes) {
+                rows.push(['Horario / Observaciones:', rec.notes]);
+            }
+            rows.push(['Valor por Turno / Día:', `$${Number(rec.unitAmount || 0).toLocaleString('es-CL')}`]);
+            rows.push(['MONTO TOTAL A PAGAR:', `$${Number(rec.totalAmount || 0).toLocaleString('es-CL')}`]);
+
+            rows.forEach((row, idx) => {
+                const isLast = idx === rows.length - 1;
+                if (isLast) {
+                    docPdf.setFillColor(234, 243, 245);
+                    docPdf.rect(20, y - 4, 176, 9, 'F');
+                } else if (idx % 2 === 0) {
+                    docPdf.setFillColor(250, 251, 252);
+                    docPdf.rect(20, y - 4, 176, 8, 'F');
+                }
+
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(9);
+                docPdf.setTextColor(isLast ? 70 : 85, isLast ? 134 : 95, isLast ? 148 : 110);
+                docPdf.text(row[0], 24, y + 1.5);
+
+                docPdf.setFont('helvetica', isLast ? 'bold' : 'normal');
+                docPdf.setTextColor(25, 35, 45);
+                const valLines = docPdf.splitTextToSize(String(row[1]), 105);
+                docPdf.text(valLines, 86, y + 1.5);
+                y += Math.max(8, valLines.length * 4.5 + 3);
+            });
+
+            // Declaración de conformidad
+            y = Math.max(y + 8, 206);
+            docPdf.setFont('helvetica', 'italic');
+            docPdf.setFontSize(8);
+            docPdf.setTextColor(110, 115, 120);
+            docPdf.text('Certifico haber realizado efectivamente el turno extra o reemplazo indicado en el presente comprobante,', 108, y, { align: 'center' });
+            docPdf.text('recibiendo conformidad por parte de la Administración de la Comunidad.', 108, y + 4, { align: 'center' });
+
+            // Área de Firmas y Timbre Digital Oficial
+            const signY = 248;
+            docPdf.setDrawColor(130, 135, 140);
+            docPdf.setLineWidth(0.4);
+
+            // Firma Trabajador
+            docPdf.line(30, signY, 92, signY);
+            docPdf.setFont('helvetica', 'bold');
+            docPdf.setFontSize(9);
+            docPdf.setTextColor(40, 45, 50);
+            docPdf.text('FIRMA TRABAJADOR', 61, signY + 5, { align: 'center' });
+            docPdf.setFont('helvetica', 'normal');
+            docPdf.setFontSize(8);
+            docPdf.text(`${rec.repName || ''}`, 61, signY + 9.5, { align: 'center' });
+            docPdf.text(`${rec.repDocType || 'RUT'}: ${rec.repDoc || ''}`, 61, signY + 13.5, { align: 'center' });
+
+            // Timbre Oficial ANDREÜ sobre Firma Administración (34mm x 34mm)
+            docPdf.addImage(stampDataUrl, 'PNG', 135, signY - 27, 34, 34);
+            docPdf.line(120, signY, 184, signY);
+            docPdf.setFont('helvetica', 'bold');
+            docPdf.setFontSize(9);
+            docPdf.setTextColor(70, 134, 148);
+            docPdf.text('FIRMA Y TIMBRE ADMINISTRACIÓN', 152, signY + 5, { align: 'center' });
+            docPdf.setFont('helvetica', 'normal');
+            docPdf.setFontSize(8);
+            docPdf.setTextColor(80, 85, 90);
+            docPdf.text(`ANDREÜ Asesoría y Administración • RUT ${appConfig.stamp.rut || OFFICIAL_ADMIN_RUT}`, 152, signY + 9.5, { align: 'center' });
+
+            const safeWorker = String(rec.repName || 'Comprobante').replace(/[^a-zA-Z0-9_-]/g, '_');
+            docPdf.save(`${rec.folio || 'Comprobante'}_${safeWorker}.pdf`);
+        };
+
+        window.downloadRecordPDFById = function(recordId) {
+            const rec = allRecords.find(r => r.id === recordId);
+            if (rec) generateReceiptPDF(rec);
+        };
+
+        // ================= FILTROS, TABLA Y EXPORTACIÓN EXCEL GLOBAL =================
+        window.applyFilters = function() {
+            const bFilter = document.getElementById('flt-building')?.value || '';
+            const mFilter = document.getElementById('flt-month')?.value || '';
+            const tFilter = document.getElementById('flt-type')?.value || '';
+            const sFilter = (document.getElementById('flt-search')?.value || '').trim().toLowerCase();
+            const accessibleIds = new Set(getAccessibleBuildingsForCurrentUser().map(b => b.id));
+
+            filteredRecords = allRecords.filter(r => {
+                if (loggedUser && loggedUser.role !== 'admin' && !accessibleIds.has(r.buildingId)) return false;
+                if (bFilter && r.buildingId !== bFilter) return false;
+                if (mFilter && r.month !== mFilter) return false;
+                if (tFilter && r.type !== tFilter) return false;
+                if (sFilter) {
+                    const haystack = `${r.folio} ${r.buildingName} ${r.repName} ${r.repDoc} ${r.titName} ${r.reason}`.toLowerCase();
+                    if (!haystack.includes(sFilter)) return false;
+                }
+                return true;
+            });
+
+            renderHistoryTable();
+            updateKPIs();
+        };
+
+        window.clearFilters = function() {
+            document.getElementById('flt-building').value = '';
+            document.getElementById('flt-month').value = '';
+            document.getElementById('flt-type').value = '';
+            document.getElementById('flt-search').value = '';
+            applyFilters();
+        };
+
+        function updateKPIs() {
+            const accessibleBuildings = getAccessibleBuildingsForCurrentUser();
+            const accessibleIds = new Set(accessibleBuildings.map(b => b.id));
+            const totalVisibleRecords = (loggedUser && loggedUser.role !== 'admin')
+                ? allRecords.filter(r => accessibleIds.has(r.buildingId)).length
+                : allRecords.length;
+
+            const totalBadge = document.getElementById('badge-total-records');
+            if (totalBadge) totalBadge.textContent = totalVisibleRecords;
+
+            document.getElementById('kpi-count').textContent = filteredRecords.length;
+            const sumDays = filteredRecords.reduce((acc, r) => acc + (parseFloat(r.days) || 0), 0);
+            const sumAmount = filteredRecords.reduce((acc, r) => acc + (parseFloat(r.totalAmount) || 0), 0);
+            const activeBuildings = new Set(filteredRecords.map(r => r.buildingId)).size;
+
+            document.getElementById('kpi-days').textContent = sumDays.toLocaleString('es-CL');
+            document.getElementById('kpi-amount').textContent = `$${Math.round(sumAmount).toLocaleString('es-CL')}`;
+            document.getElementById('kpi-buildings').textContent = `${activeBuildings} / ${accessibleBuildings.length}`;
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('records-table-body');
+            if (!tbody) return;
+
+            if (filteredRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-10 text-center text-slate-400">
+                            <i class="fa-solid fa-folder-open text-2xl mb-2 block text-slate-300"></i>
+                            No se encontraron turnos extras o reemplazos con los filtros actuales.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredRecords.map(r => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-3.5">
+                        <span class="font-mono font-bold text-slate-800 block">${escapeHtml(r.folio || 'S/N')}</span>
+                        <span class="text-[11px] font-semibold text-andreu-tealDark">${escapeHtml(formatMonthLabel(r.month))}</span>
+                    </td>
+                    <td class="py-3 px-3.5">
+                        <span class="font-bold text-slate-800 block">${escapeHtml(r.buildingName)}</span>
+                        <span class="text-[11px] font-mono text-slate-400">${escapeHtml(r.buildingRut || '')}</span>
+                    </td>
+                    <td class="py-3 px-3.5 whitespace-nowrap">
+                        <span class="font-semibold text-slate-700 block">${escapeHtml(formatDateDisplay(r.startDate))} al ${escapeHtml(formatDateDisplay(r.endDate))}</span>
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold ${r.type === 'Reemplazo' ? 'bg-amber-50 text-amber-700' : 'bg-andreu-tealLight text-andreu-tealDark'}">
+                            ${escapeHtml(r.type)} • ${escapeHtml(r.days)} d.
+                        </span>
+                    </td>
+                    <td class="py-3 px-3.5">
+                        <span class="font-bold text-slate-800 block">${escapeHtml(r.repName)}</span>
+                        <span class="text-[11px] font-mono text-slate-500">${escapeHtml(r.repDocType || 'RUT')}: ${escapeHtml(r.repDoc)}</span>
+                    </td>
+                    <td class="py-3 px-3.5 max-w-xs">
+                        <span class="text-slate-700 block truncate" title="${escapeHtml(r.reason)}">${escapeHtml(r.reason)}</span>
+                        ${r.titName ? `<span class="text-[11px] text-slate-400 block">Titular: ${escapeHtml(r.titName)}</span>` : ''}
+                    </td>
+                    <td class="py-3 px-3.5 text-right font-extrabold text-slate-800 whitespace-nowrap">
+                        $${Math.round(Number(r.totalAmount || 0)).toLocaleString('es-CL')}
+                    </td>
+                    <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button type="button" onclick="downloadRecordPDFById('${escapeHtml(r.id)}')" title="Descargar Comprobante PDF Timbrado" class="px-2.5 py-1.5 rounded-lg bg-andreu-tealLight text-andreu-tealDark hover:bg-andreu-teal hover:text-white font-semibold transition">
+                                <i class="fa-solid fa-file-pdf"></i> PDF
+                            </button>
+                            <button type="button" onclick="openDeleteModal('${escapeHtml(r.id)}')" title="Eliminar registro" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.exportGlobalExcel = function() {
+            if (filteredRecords.length === 0) {
+                showToast('No hay registros para exportar en el filtro actual.', 'warning');
+                return;
+            }
+
+            const detailRows = filteredRecords.map(r => ({
+                'Folio': r.folio || '',
+                'Mes Imputación': formatMonthLabel(r.month),
+                'Comunidad / Edificio': r.buildingName || '',
+                'RUT Comunidad': r.buildingRut || '',
+                'Tipo Movimiento': r.type || '',
+                'Fecha Inicio': formatDateDisplay(r.startDate),
+                'Fecha Término': formatDateDisplay(r.endDate),
+                'Días Totales': Number(r.days || 0),
+                'Nombre Reemplazante': r.repName || '',
+                'Tipo Doc.': r.repDocType || 'RUT',
+                'N° Documento Reemplazante': r.repDoc || '',
+                'Trabajador Titular': r.titName || '',
+                'Motivo': r.reason || '',
+                'Observaciones': r.notes || '',
+                'Valor Día ($)': Number(r.unitAmount || 0),
+                'Monto Total ($)': Number(r.totalAmount || 0)
+            }));
+
+            const summaryRows = appConfig.buildings.map(b => {
+                const bRecs = filteredRecords.filter(r => r.buildingId === b.id);
+                const totalDays = bRecs.reduce((acc, r) => acc + (Number(r.days) || 0), 0);
+                const totalAmt = bRecs.reduce((acc, r) => acc + (Number(r.totalAmount) || 0), 0);
+                return {
+                    'Comunidad / Edificio': b.name,
+                    'RUT Comunidad': b.rut,
+                    'Dirección': b.address,
+                    'Cantidad Registros': bRecs.length,
+                    'Total Días / Turnos': totalDays,
+                    'Monto Consolidado ($)': Math.round(totalAmt)
+                };
+            });
+
+            const wb = XLSX.utils.book_new();
+            const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+            const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+
+            XLSX.utils.book_append_sheet(wb, wsDetail, 'Detalle de Turnos');
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen por Comunidad');
+
+            const dateTag = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `ANDREU_Reporte_Global_Turnos_${dateTag}.xlsx`);
+            showToast('Archivo Excel global generado con éxito.', 'success');
+        };
+
+        // ================= CONFIGURACIÓN DE COMUNIDADES (CREAR, MODIFICAR, ELIMINAR) =================
+        function renderBuildingsUI() {
+            const formSel = document.getElementById('inp-building');
+            const filterSel = document.getElementById('flt-building');
+            const cfgList = document.getElementById('buildings-config-list');
+            const totalLabel = document.getElementById('buildings-total-label');
+            const accessibleBuildings = getAccessibleBuildingsForCurrentUser();
+
+            if (totalLabel) totalLabel.textContent = appConfig.buildings.length;
+
+            const prevFormVal = formSel?.value;
+            const prevFilterVal = filterSel?.value;
+
+            if (formSel) {
+                if (accessibleBuildings.length === 0) {
+                    formSel.innerHTML = `<option value="">Sin comunidades asignadas (contacte al administrador)</option>`;
+                } else {
+                    formSel.innerHTML = accessibleBuildings.map(b =>
+                        `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)} (${escapeHtml(b.rut)})</option>`
+                    ).join('');
+                    if (prevFormVal && accessibleBuildings.some(b => b.id === prevFormVal)) {
+                        formSel.value = prevFormVal;
+                    }
+                }
+            }
+
+            if (filterSel) {
+                filterSel.innerHTML = `<option value="">Todas mis comunidades (${accessibleBuildings.length})</option>` +
+                    accessibleBuildings.map(b =>
+                        `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`
+                    ).join('');
+                if (prevFilterVal && accessibleBuildings.some(b => b.id === prevFilterVal)) {
+                    filterSel.value = prevFilterVal;
+                }
+            }
+
+            if (cfgList) {
+                cfgList.innerHTML = appConfig.buildings.map((b, idx) => `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-andreu-tealDark">Comunidad #${idx + 1}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-mono text-slate-400">${escapeHtml(b.id)}</span>
+                                ${appConfig.buildings.length > 1 ? `
+                                    <button type="button" onclick="removeBuildingItem(${idx})" class="px-2 py-0.5 rounded-md bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold transition" title="Eliminar comunidad">
+                                        <i class="fa-solid fa-trash-can mr-1"></i>Eliminar
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+                            <div class="sm:col-span-6">
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Nombre Oficial *</label>
+                                <input type="text" id="cfg-b-name-${idx}" value="${escapeHtml(b.name)}" oninput="syncBuildingDraftFromInputs(${idx})" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">RUT Comunidad *</label>
+                                <input type="text" id="cfg-b-rut-${idx}" value="${escapeHtml(b.rut)}" oninput="syncBuildingDraftFromInputs(${idx})" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-0.5">Dirección *</label>
+                                <input type="text" id="cfg-b-addr-${idx}" value="${escapeHtml(b.address)}" oninput="syncBuildingDraftFromInputs(${idx})" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            renderNewUserBuildingsCheckboxes();
+        }
+
+        window.syncBuildingDraftFromInputs = function(idx) {
+            if (!appConfig.buildings[idx]) return;
+            appConfig.buildings[idx].name = document.getElementById(`cfg-b-name-${idx}`)?.value || '';
+            appConfig.buildings[idx].rut = document.getElementById(`cfg-b-rut-${idx}`)?.value || '';
+            appConfig.buildings[idx].address = document.getElementById(`cfg-b-addr-${idx}`)?.value || '';
+        };
+
+        window.addNewBuildingItem = function() {
+            const newId = `edif-${Date.now()}`;
+            appConfig.buildings.push({
+                id: newId,
+                name: `Nueva Comunidad #${appConfig.buildings.length + 1}`,
+                address: 'Dirección por definir',
+                rut: '50.000.000-0'
+            });
+            renderBuildingsUI();
+            renderUsersTable();
+            showToast('Comunidad agregada. Edite sus datos y presione Guardar.', 'info');
+        };
+
+        window.removeBuildingItem = function(idx) {
+            if (appConfig.buildings.length <= 1) {
+                showToast('Debe existir al menos una comunidad activa.', 'warning');
+                return;
+            }
+            const removed = appConfig.buildings[idx];
+            appConfig.buildings.splice(idx, 1);
+            if (removed && removed.id) {
+                appConfig.users.forEach(u => {
+                    if (Array.isArray(u.assignedBuildings)) {
+                        u.assignedBuildings = u.assignedBuildings.filter(bId => bId !== removed.id);
+                    }
+                });
+            }
+            renderBuildingsUI();
+            renderUsersTable();
+            updateLivePreview();
+            showToast(`Comunidad "${removed?.name || ''}" eliminada. Presione Guardar para sincronizar.`, 'warning');
+        };
+
+        function populateConfigInputs() {
+            renderBuildingsUI();
+            renderUsersTable();
+            document.getElementById('cfg-stamp-top').value = appConfig.stamp.topArc || 'ADMINISTRACIÓN DE EDIFICIOS';
+            document.getElementById('cfg-stamp-org').value = appConfig.stamp.orgName || 'ANDREÜ';
+            document.getElementById('cfg-stamp-sub').value = appConfig.stamp.subtitle || 'Asesoría y administración.';
+            document.getElementById('cfg-stamp-rut').value = appConfig.stamp.rut || OFFICIAL_ADMIN_RUT;
+            document.getElementById('cfg-stamp-bot').value = appConfig.stamp.bottomArc || 'TIMBRE OFICIAL • AUTORIZADO';
+            document.getElementById('cfg-gdrive-url').value = gdriveUrl || '';
+            document.getElementById('cfg-admin-user').value = appConfig.adminAuth?.username || 'admin';
+            document.getElementById('cfg-admin-pass').value = '';
+            refreshAllStampImages();
+        }
+
+        window.restoreOfficialSixBuildings = async function() {
+            appConfig.buildings = JSON.parse(JSON.stringify(DEFAULT_BUILDINGS));
+            renderBuildingsUI();
+            renderUsersTable();
+            updateLivePreview();
+            await saveAllConfigToCloud();
+            showToast('Las 6 comunidades oficiales han sido restauradas.', 'success');
+        };
+
+        window.saveAllConfigToCloud = async function() {
+            ensureRootAdminUserSynced();
+            updateCacheSnapshot();
+            try {
+                if (db && currentUser) {
+                    const cfgRef = doc(db, 'artifacts', appId, 'public', 'data', 'config_andreu', 'main');
+                    await setDoc(cfgRef, appConfig, { merge: true });
+                }
+                if (gdriveUrl) {
+                    await sendToGoogleDrive('syncAll');
+                }
+                renderBuildingsUI();
+                updateLivePreview();
+                showToast('Configuración guardada y sincronizada en la nube.', 'success');
+            } catch (err) {
+                console.error('Error guardando configuración:', err);
+                showToast('Guardado localmente. Revisa conexión con la nube.', 'warning');
+            }
+        };
+
+        window.updateAdminCredentials = async function() {
+            const newUser = document.getElementById('cfg-admin-user').value.trim();
+            const newPass = document.getElementById('cfg-admin-pass').value;
+            if (!newUser || newPass.length < 4) {
+                showToast('Ingrese un usuario válido y clave de al menos 4 caracteres.', 'warning');
+                return;
+            }
+            appConfig.adminAuth = { username: newUser, password: newPass };
+            ensureRootAdminUserSynced();
+            document.getElementById('cfg-admin-pass').value = '';
+            await saveAllConfigToCloud();
+            showToast('Credenciales de administración actualizadas.', 'success');
+        };
+
+        window.copyAppsScriptCode = function() {
+            const scriptCode = `function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Turnos_ANDREU') || ss.insertSheet('Turnos_ANDREU');
+  var cfgSheet = ss.getSheetByName('Config_ANDREU');
+  var rows = sheet.getDataRange().getValues();
+  var records = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0]) {
+      try { records.push(JSON.parse(rows[i][15])); } catch (err) {}
+    }
+  }
+  var config = null;
+  if (cfgSheet && cfgSheet.getLastRow() >= 1) {
+    try { config = JSON.parse(cfgSheet.getRange(1, 1).getValue()); } catch (err) {}
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', ok: true, records: records, config: config }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var body = JSON.parse(e.postData.contents);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Turnos_ANDREU') || ss.insertSheet('Turnos_ANDREU');
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['ID','Folio','Mes','Comunidad','RUT Comunidad','Tipo','Inicio','Término','Días','Reemplazante','Tipo Doc','N° Doc','Titular','Motivo','Total ($)','JSON_RAW']);
+  }
+  if (body.action === 'upsertRecord' && body.record) {
+    var r = body.record;
+    sheet.appendRow([r.id, r.folio, r.month, r.buildingName, r.buildingRut, r.type, r.startDate, r.endDate, r.days, r.repName, r.repDocType, r.repDoc, r.titName, r.reason, r.totalAmount, JSON.stringify(r)]);
+  } else if (body.action === 'deleteRecord' && body.id) {
+    var data = sheet.getDataRange().getValues();
+    for (var i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][0]) === String(body.id)) sheet.deleteRow(i + 1);
+    }
+  } else if (body.action === 'syncAll' && Array.isArray(body.records)) {
+    sheet.clear();
+    sheet.appendRow(['ID','Folio','Mes','Comunidad','RUT Comunidad','Tipo','Inicio','Término','Días','Reemplazante','Tipo Doc','N° Doc','Titular','Motivo','Total ($)','JSON_RAW']);
+    body.records.forEach(function(r) {
+      sheet.appendRow([r.id, r.folio, r.month, r.buildingName, r.buildingRut, r.type, r.startDate, r.endDate, r.days, r.repName, r.repDocType, r.repDoc, r.titName, r.reason, r.totalAmount, JSON.stringify(r)]);
+    });
+  }
+  if (body.config) {
+    var cfgSheet = ss.getSheetByName('Config_ANDREU') || ss.insertSheet('Config_ANDREU');
+    cfgSheet.getRange(1, 1).setValue(JSON.stringify(body.config));
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+            const ta = document.createElement('textarea');
+            ta.value = scriptCode;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('Código de Google Apps Script copiado al portapapeles.', 'success');
+        };
+
+        // ================= RESPALDO MANUAL JSON =================
+        window.exportBackupJSON = function() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                organization: 'ANDREÜ Asesoría y administración.',
+                config: appConfig,
+                records: allRecords
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ANDREU_Respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON descargado.', 'success');
+        };
+
+        window.importBackupJSON = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.records)) {
+                        allRecords = parsed.records;
+                    }
+                    if (parsed.config && Array.isArray(parsed.config.buildings) && parsed.config.buildings.length > 0) {
+                        appConfig = { ...appConfig, ...parsed.config };
+                    }
+                    updateCacheSnapshot();
+                    renderBuildingsUI();
+                    renderUsersTable();
+                    refreshAllStampImages();
+                    applyFilters();
+                    await sendToGoogleDrive('syncAll');
+                    showToast('Respaldo JSON restaurado y sincronizado en Google Drive.', 'success');
+                } catch (err) {
+                    showToast('El archivo JSON seleccionado no es válido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        // ================= ARRANQUE DE LA APLICACIÓN =================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCachedState();
+            const today = new Date().toISOString().slice(0, 10);
+            const startEl = document.getElementById('inp-start');
+            const endEl = document.getElementById('inp-end');
+            const monthEl = document.getElementById('inp-month');
+            if (startEl) startEl.value = today;
+            if (endEl) endEl.value = today;
+            if (monthEl) monthEl.value = today.slice(0, 7);
+            updateLivePreview();
+
+            try {
+                const savedSession = sessionStorage.getItem(SESSION_USER_KEY);
+                if (savedSession) {
+                    const parsedSession = JSON.parse(savedSession);
+                    const validUser = appConfig.users.find(u => u.username === parsedSession.username);
+                    if (validUser) {
+                        applyLoggedUserSession(validUser);
+                    }
+                }
+            } catch (err) {}
+
+            initCloudConnection();
+        });
+    </script>
+</body>
+</html>
